@@ -60,6 +60,7 @@
     <div class="row"><button data-cam="iso">Iso</button><button data-cam="front">Front</button><button data-cam="right">Right</button><button data-cam="top">Top</button><button id="fit">Fit</button></div>
     <div id="changes_anchor"></div>
     <div id="threads_anchor"></div>
+    <div id="findings_anchor"></div>
 
     <div id="sec_control" class="hide">
       <h2>Control software (simulated)</h2>
@@ -112,6 +113,8 @@ import { initMarks } from "/viewer/marks.js";
 import { initMeasure } from "/viewer/measure.js";
 import { initChanges } from "/viewer/changes.js";
 import { initThreads } from "/viewer/threads.js";
+import { initFindings } from "/viewer/findings.js";
+import { topology, featureAt } from "/viewer/features.js";
 
 const $ = id => document.getElementById(id);
 const view = $("view"), statusEl = $("status"), banner = $("banner");
@@ -453,7 +456,7 @@ function frame() {
     }
   }
   controls.update();
-  measure?.frame(); marks?.frame(); threads?.frame();
+  measure?.frame(); marks?.frame(); threads?.frame(); findings?.frame();
   renderer.render(scene, camera);
 }
 
@@ -461,9 +464,17 @@ function frame() {
 const pickables = () => Object.values(parts).filter(p => !p.ghost && p.mesh.visible).map(p => ({ mesh: p.mesh, name: p.def.name, frame: "model" }));
 const measure = initMeasure({ THREE, renderer, scene, camera, view, anchor: $("measure_anchor"), pickables,
                                poseMatrix: mesh => mesh.parent.parent.matrixWorld, onStart: () => marks?.stop() });
+// What a pin is on (a face, a hole, an edge ...): worked out from the part's triangles, once per mesh.
+const topo = new WeakMap();
+function featureOf(mesh, tri, point, tol) {
+  const g = mesh.geometry;
+  if (g.index || !g.attributes.position) return null;
+  if (!topo.has(g)) topo.set(g, topology(g.attributes.position.array));
+  return featureAt(topo.get(g), tri, point.toArray(), tol);
+}
 const marks = initMarks({
   THREE, renderer, scene, camera, controls, view, anchor: $("marks_anchor"), page: "viewer",
-  pickables, extra: measure, onMode: () => measure.stop(),
+  pickables, extra: measure, onMode: () => measure.stop(), featureOf,
   context: () => ({
     model: M?.name, joints: Object.fromEntries(Object.entries(J).map(([k, v]) => [k, +v.toFixed(2)])),
     pull_apart: +$("explode").value, step: step ? { n: step, title: M.steps[step - 1].title } : null, cut: updateCut(),
@@ -477,8 +488,19 @@ const changes = initChanges({ THREE, loader, anchor: $("changes_anchor"), parts,
 const threads = initThreads({ THREE, scene, camera, view, anchor: $("threads_anchor"), lookAt,
                                partMesh: name => parts[name]?.mesh, onThread: t => { if (t.set) marks.drop(t.set, t.n); } });
 
+// ---------- what the check found, pinned where it is ----------
+// A problem is shown in the pose it happens in. While control software drives the joints, the pose is not ours to set.
+function showPose(joints) {
+  if (sim) return false;
+  stopAnim();
+  for (const [id, v] of Object.entries(joints)) if (id in J) J[id] = v;
+  $("explode").value = 0; setStep(0);
+  return true;
+}
+const findings = initFindings({ THREE, loader, scene, camera, view, anchor: $("findings_anchor"), parts, lookAt, pose: showPose });
+
 // For scripted checks and screenshots (Playwright): window.__view.ready, .setJoint("lid_open", 60), .camera, .controls
-window.__view = { ready: false, camera, controls, parts, joints: J, setCamera, measure, changes, threads,
+window.__view = { ready: false, camera, controls, parts, joints: J, setCamera, measure, changes, threads, findings, featureOf,
                   setJoint: (id, v) => { stopAnim(); J[id] = v; }, setExplode: v => { $("explode").value = v; }, setStep, only,
                   nets: on => { $("nets_on").checked = !!on; paintNets(); } };
 
@@ -488,15 +510,15 @@ function connect() {
   es.onmessage = e => {
     const ev = JSON.parse(e.data);
     if (ev.type === "state") applySim(ev);
-    else if (ev.type === "reload") load().then(() => threads.load());
-    else if (ev.type === "notes") { changes.load(); threads.load(); }
+    else if (ev.type === "reload") load().then(() => { threads.load(); findings.load(); });
+    else if (ev.type === "notes") { changes.load(); threads.load(); findings.load(); }
     else if (ev.type === "error") showError("The model files fail to export (still showing the last good one):\n\n" + ev.message);
   };
   es.onerror = () => { statusEl.textContent = "viewer server not responding"; };
   es.onopen = () => { if (M) load(); };
 }
 await load();
-await Promise.all([changes.load(), threads.load()]);
+await Promise.all([changes.load(), threads.load(), findings.load()]);
 connect();
 frame();
 </script>

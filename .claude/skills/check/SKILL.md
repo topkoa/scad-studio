@@ -8,6 +8,12 @@ description: Run and interpret the design checks - collisions through every join
 `python -m studio.check` (exports first; exit 0 = pass, 1 = problems, 2 = couldn't run). Report:
 `out/check.json`.
 
+The problems also go to the viewer (`out/view/findings/`), where a **Check** section lists them: a red pin on
+the model where each one is, an overlap drawn in red, and a click that puts the model in the pose it happens in
+and turns the camera there. A pass shows as a pass. When a failure is the user's call (narrow the joint's range,
+or change the part?), point them at it. Edit the model again and the section says it is about the model as it
+was: run the check again.
+
 ## What it does
 
 - **Collisions.** Real boolean intersection of every pair of parts, at rest and with each joint (or each

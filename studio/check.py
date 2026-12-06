@@ -31,7 +31,9 @@ actually be put in. Look at those with a cut view (viewer) or renders when a par
 """
 import itertools
 import json
+import shutil
 import sys
+import time
 
 from . import filaments as F
 from .export import export
@@ -165,6 +167,39 @@ def where(cut):
     return ([round((b[i] + b[i + 3]) / 2, 1) for i in range(3)], [round(b[i + 3] - b[i], 1) for i in range(3)])
 
 
+def local(np, matrix, point):
+    """A point of the posed model, in the frame of the part with this matrix (its OpenSCAD coordinates)."""
+    return [round(float(v), 2) for v in (np.linalg.inv(matrix) @ np.array([*point, 1.0]))[:3]]
+
+
+def publish(pr, np, trimesh, m, found, problems, poses_checked):
+    """out/view/findings/: what the check found, with where, for the viewer to pin on the model."""
+    dst = pr.view / "findings.new"
+    shutil.rmtree(dst, ignore_errors=True)
+    dst.mkdir(parents=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    rows = []
+    for i, f in enumerate(found, 1):
+        row = {k: v for k, v in f.items() if k != "solid"}
+        if row.get("pose"):
+            row["pose"] = {k: round(float(v), 4) for k, v in row["pose"].items()}
+        if f.get("solid") is not None:
+            try:
+                real = [c for c in f["solid"].decompose() if c.volume() > 0.01]     # not the films where two faces only touch
+                save_solid(np, trimesh, type(f["solid"]).compose(real) if real else f["solid"], dst / f"overlap-{i}.stl")
+                row["overlap"] = f"/view/findings/overlap-{i}.stl?v={stamp}"
+            except Exception:
+                pass
+        rows.append(row)
+    out = {"id": stamp, "made": time.strftime("%Y-%m-%d %H:%M:%S"), "passed": not problems, "problems": rows,
+           "count": len(problems), "poses_checked": poses_checked,
+           "versions": {p["name"]: str(p.get("mesh", "")).rpartition("?v=")[2] for p in m["parts"]}}
+    (dst / "findings.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    live = pr.view / "findings"
+    shutil.rmtree(live, ignore_errors=True)
+    dst.replace(live)
+
+
 def flexures(m):
     """Names of the parts marked "flexure": true: thin strips that bend (a living hinge), drawn as stiff links."""
     return {p["name"] for p in m["parts"] if p.get("flexure")}
@@ -197,12 +232,13 @@ def clashes(np, m, solids, joints, allowed=(), limit=0.5, only=None):
     return out
 
 
-def insertion(np, manifold3d, m, solids, allowed, limit, soft=()):
+def insertion(np, manifold3d, m, solids, allowed, limit, soft=(), found=None):
     """Can each group of parts be put in? Slide it out along its path and test it against everything else.
     Returns (rows for the report, problems, notes)."""
     rows, problems, notes = [], [], []
     for ins in m.get("insertion", []):
-        mats = world_matrices(np, m, pose_of(m, ins.get("pose")))
+        pose = pose_of(m, ins.get("pose"))
+        mats = world_matrices(np, m, pose)
         skip = not_fitted(m, ins)
         moving = [n for n in ins["parts"] if n in solids]
         fixed = {n: solids[n].transform(mats[n][:3, :]) for n in solids if n not in moving and n not in skip}
@@ -245,6 +281,8 @@ def insertion(np, manifold3d, m, solids, allowed, limit, soft=()):
             text = (f"insertion {ins['name']!r}: {a} passes through {b} between {first:g} and {last:g} mm out "
                     f"(up to {v:.1f} mm^3, around {at})")
             (notes if a in soft or b in soft else problems).append(text + (" - one of them is flexible" if a in soft or b in soft else ""))
+            if found is not None and not (a in soft or b in soft):
+                found.append({"kind": "insertion", "text": text, "part": b, "at": local(np, mats[b], at), "parts": [a, b], "pose": pose})
             rows.append({"name": ins["name"], "part": a, "blocked_by": b, "from_mm": round(first, 2), "to_mm": round(last, 2),
                          "mm3": round(v, 2), "at": at})
         rows.append({"name": ins["name"], "summary": (f"{', '.join(moving)} clear along {run:g} mm" if not hits else
@@ -252,7 +290,7 @@ def insertion(np, manifold3d, m, solids, allowed, limit, soft=()):
     return rows, problems, notes
 
 
-def access(np, trimesh, manifold3d, m, solids):
+def access(np, trimesh, manifold3d, m, solids, found=None):
     """Tool access: for each spot in the manifest's "access" list, a straight tool (a cylinder tool_d wide and
     tool_len long, coming from the "from" direction) must reach the spot without passing through any part.
     Returns (rows for the report, problems)."""
@@ -264,7 +302,8 @@ def access(np, trimesh, manifold3d, m, solids):
         d = np.array(a["from"], float)
         d /= np.linalg.norm(d)
         tool_d, length, start = a.get("tool_d", 6), a.get("tool_len", 80), a.get("start", 0.3)
-        mats = world_matrices(np, m, pose_of(m, a.get("pose")))
+        pose = pose_of(m, a.get("pose"))
+        mats = world_matrices(np, m, pose)
         skip = not_fitted(m, a)
         posed = {n: solids[n].transform(mats[n][:3, :]) for n in solids if n not in skip}
         carrier = mats[a["part"]] if a.get("part") else np.eye(4)
@@ -283,6 +322,10 @@ def access(np, trimesh, manifold3d, m, solids):
                 blocked += 1
                 problems.append(f"access {a['name']!r}, spot {i} at {[round(float(v), 1) for v in p]}: a {tool_d:g} mm tool is blocked by "
                                 + ", ".join(f"{n} ({near:g} mm out)" for n, near in sorted(hits, key=lambda h: h[1])))
+                if found is not None:                       # the pin rides on the part the spot is on, or else on what is in the way
+                    on = a.get("part") or min(hits, key=lambda h: h[1])[0]
+                    spot = [round(float(v), 2) for v in p] if a.get("part") else local(np, mats[on], p)
+                    found.append({"kind": "access", "text": problems[-1], "part": on, "at": spot, "parts": [n for n, _ in hits], "pose": pose})
             rows.append({"name": a["name"], "spot": i, "at": list(p), "blocked_by": [{"part": n, "from_mm": near} for n, near in hits]})
         rows.append({"name": a["name"], "summary": f"{len(pts) - blocked} of {len(pts)} spot(s) clear for a {tool_d:g} mm tool, {length:g} mm long"})
     return rows, problems
@@ -329,7 +372,7 @@ def check(pr, log=print, pictures=True):
     m = pr.resolved()
     limit = (m.get("check") or {}).get("overlap_mm3", 0.5)
     allowed = allowed_pairs(m)
-    problems, report = [], {"parts": {}, "collisions": []}
+    problems, report, found = [], {"parts": {}, "collisions": []}, []
     meshes, solids = load(pr, m)
     stale = pr.out / "check"
     if stale.exists():
@@ -353,6 +396,7 @@ def check(pr, log=print, pictures=True):
                 problems.append(f"{n}: {size} mm does not fit the bed {bed}")
         if solids[n].is_empty():
             problems.append(f"{n}: not a valid solid, so its collisions can't be checked")
+        found += [{"kind": "part", "text": t, "part": n, "at": None} for t in problems[len(found):]]
         report["parts"][n] = row
     all_poses, notes = poses(m, pr.root)
     worst = {}
@@ -373,16 +417,24 @@ def check(pr, log=print, pictures=True):
             png = picture(pr, np, trimesh, m, joints, a, b, cut, log) if pictures else None
             if png:
                 row["picture"] = png.relative_to(pr.root).as_posix()
-            problems.append(f"{a} and {b} overlap by {v:.1f} mm^3 at {label}: around {at}, a region {size[0]:g} x {size[1]:g} x {size[2]:g} mm"
-                            + (f" (picture: {row['picture']})" if png else ""))
+            text = f"{a} and {b} overlap by {v:.1f} mm^3 at {label}: around {at}, a region {size[0]:g} x {size[1]:g} x {size[2]:g} mm"
+            problems.append(text + (f" (picture: {row['picture']})" if png else ""))
+            mat = world_matrices(np, m, joints)[a]                          # pinned on the first part, in its own frame
+            found.append({"kind": "collision", "text": text, "part": a, "at": local(np, mat, at), "size_mm": max(size), "parts": [a, b],
+                          "pose": joints, "pose_label": label, "solid": cut.transform(np.linalg.inv(mat)[:3, :])})
         report["collisions"].append(row)
-    reach, blocked = access(np, trimesh, manifold3d, m, solids)
+    reach, blocked = access(np, trimesh, manifold3d, m, solids, found)
     problems += blocked
     from .walls import walls                     # here, not at the top: walls imports this module
     said = []
     thickness, thin = walls(pr, pictures=pictures, log=said.append, loaded=(meshes, solids))
     problems += thin
-    slides, stuck, squeezed = insertion(np, manifold3d, m, solids, allowed, limit, flexible)
+    for row in thickness:
+        for r in row.get("thin", [])[:8]:
+            found.append({"kind": "wall", "part": row["part"], "at": r["at"], "size_mm": max(r["size_mm"]),
+                          "text": f"{row['part']}: wall {r['typical_mm']:g} mm thick (under {row['min_wall']:g}; {r['thinnest_mm']:g} at its thinnest), "
+                                  f"a patch of about {r['area_mm2']:g} mm^2"})
+    slides, stuck, squeezed = insertion(np, manifold3d, m, solids, allowed, limit, flexible, found)
     problems += stuck
     notes += squeezed
     for f in sorted(flexures(m)):
@@ -391,6 +443,10 @@ def check(pr, log=print, pictures=True):
     report.update(poses_checked=len(all_poses), walls=thickness, access=[r for r in reach if "spot" in r],
                   insertion=[r for r in slides if "part" in r], notes=notes, problems=problems)
     (pr.out / "check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    try:
+        publish(pr, np, trimesh, m, found, problems, len(all_poses))
+    except Exception as e:                              # the viewer's copy is a help, never the reason a check fails
+        log(f"  note: the problems could not be written for the viewer ({str(e).splitlines()[0]})")
     for n, row in report["parts"].items():
         log(f"  {n}: {row['size_mm']} mm, {row['volume_cm3']} cm^3" + ("" if "bodies" not in row else
             f", {'closed' if row['watertight'] else 'OPEN'}, {row['bodies']} {'body' if row['bodies'] == 1 else 'bodies'}"))

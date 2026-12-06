@@ -28,6 +28,9 @@ def summary(f, root):
             where = "area over " + ", ".join(q.get("name", "?") for q in p.get("parts", []))
         else:
             where = f"{p.get('part', '?')} at {p.get('model_mm')} mm"
+            feature = p.get("feature") or {}
+            if feature.get("text"):                    # what the pin is on, as the viewer recognised it (viewer/features.js)
+                where += f", on: {str(feature['text'])[:200]}"
         lines.append(f'    {p.get("n")}. {where}: "{note}"')
     for q in d.get("measurements", []):
         a, b = q.get("from", {}), q.get("to", {})
@@ -79,6 +82,10 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # notes and sizes are not always in the console's code page
+    except Exception:
+        pass
     try:
         sys.exit(main(sys.argv[1:]))
     except Exception:

@@ -138,3 +138,13 @@ def edit(path, old, new):
     text = path.read_text(encoding="utf-8")
     assert old in text, f"{old!r} not found in {path}"
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def pytest_collection_modifyitems(config, items):
+    """With pytest-xdist (python -m pytest -n auto --dist loadgroup): the tests of one model share its exported
+    folder, so they stay in one worker; the rest are grouped by file. Each worker has its own copy of the models."""
+    if not config.pluginmanager.hasplugin("xdist"):
+        return
+    for item in items:
+        model = getattr(getattr(item, "callspec", None), "params", {}).get("model")
+        item.add_marker(pytest.mark.xdist_group(f"model {model}" if model else item.path.name))

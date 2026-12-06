@@ -90,6 +90,8 @@ def test_check_fails_on_a_thin_wall_and_min_wall_changes_the_limit(variant):
     assert list((pr / "out" / "walls").glob("*.png")) or not CAN_DRAW
     report = json.loads((pr / "out" / "check.json").read_text(encoding="utf-8"))
     assert any(row.get("thin") for row in report["walls"])
+    pins = [f for f in json.loads((pr / "out" / "view" / "findings" / "findings.json").read_text(encoding="utf-8"))["problems"] if f["kind"] == "wall"]
+    assert pins and pins[0]["part"] == "base" and len(pins[0]["at"]) == 3, "pinned on the part for the viewer"
 
     manifest = pr / "model" / "studio.json"
     m = json.loads(manifest.read_text(encoding="utf-8"))

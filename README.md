@@ -63,6 +63,8 @@ That shows the example (a box with a hinged lid).
 | **Marks for Claude** | Pins and boxed areas with notes, saved with a picture. A hook hands them to Claude with your next message. Coordinates are OpenSCAD coordinates, so Claude goes straight to the geometry |
 | **Seeing what changed** | After each change Claude lists what it did to the model, and the viewer draws it: added material in green, removed in red, the rest faint, and the model as it was before one click away. A part that is not on the list was not touched |
 | **Replies on the model** | Claude answers each pin where you put it: done, not changed and why, or a question. Press OK, or type what is still wrong and it goes back to Claude with your next message |
+| **Pins that know what they are on** | A pin lights up the thing it sits on and says what it is: a flat face and which way it looks, a hole or a peg with its diameter and depth, a rounded edge with its radius, or the edge itself when you click close to one. "Make this 4 mm" then needs no more words |
+| **Problems shown where they are** | What the check finds (parts that overlap, a wall too thin to print, a screw no tool reaches, a part that cannot be put in) is pinned on the model in red. Click one: the model goes to the pose it happens in and the camera turns to it |
 | **Measuring** | Click two spots for the distance between them (snaps to corners). The number follows the joints, so you can read a gap with the lid open. Add "make this 90" and send it like a pin |
 | **Motion** | Hinges, slides, screws, gears and linkages described in one manifest file; the viewer poses the parts |
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
@@ -101,6 +103,10 @@ That shows the example (a box with a hinged lid).
 What Claude changed, in green and red, and its replies pinned where you asked:
 
 ![The box drawn faint, a longer thumb tab in green, the old corners in red, a tick on each pin](docs/img/viewer-changes.png)
+
+A problem from the check in red, and pins that say what they are on (the lid's top face, an edge of the base):
+
+![The closed box with the overlap at the hinge in red, the lid's top tinted and one upright edge of the base drawn as a line](docs/img/viewer-check.png)
 
 Measure between two clicks, with the numbers sent to Claude along with your note:
 
@@ -228,13 +234,14 @@ is left alone and listed for merging by hand. `model/`, `control/` and your docs
 ## Tests
 
 ```
-pip install -r requirements.txt pytest
-python -m pytest
+pip install -r requirements.txt pytest pytest-xdist
+python -m pytest -n auto --dist loadgroup
 ```
 
 Runs every shipped model through every tool, and breaks models on purpose to prove each check can fail
 (an overlap, a wall too thin to print, a blocked insertion path, a cable through a wall, a screw no tool can reach, a misspelt variable).
-About two minutes. The same tests run on Linux, Windows and macOS for every change to the template. In a
+A few minutes run like that, several at once (plain `python -m pytest` works too: about ten). The tests of the
+viewer's JavaScript need `node` and skip themselves without it. The same tests run on Linux, Windows and macOS for every change to the template. In a
 model made from the template they still work: the ones about the template's own example skip themselves.
 
 ## Roadmap
@@ -244,8 +251,8 @@ Ideas, not promises. Issues and pull requests welcome.
 Saying what you want, and seeing what you got:
 
 - **A timeline.** A snapshot of the model at every change, to scrub back through and restore from.
-- **Pick a feature, not a point.** Click a face, an edge or a hole: the viewer highlights the whole feature and
-  shows its size, its wall thickness and which way it faces. Two faces picked give the distance between them.
+- **More from a picked feature.** A pin already says what it is on. Still to come: the wall thickness there,
+  two faces picked giving the distance between them, and the feature lighting up under the pointer before the click.
 - **A target on a measurement.** The measurement reads 12.3; type "15" beside it instead of a sentence.
 - **Drag to say how far.** Pull a face or a feature: Claude gets a direction and a distance.
 - **Sketch over the view.** Draw freehand on the picture; it is sent with the camera, so the lines can be laid
@@ -254,7 +261,6 @@ Saying what you want, and seeing what you got:
 - **Dimension sliders.** The named dimensions of `spec.scad` as sliders in the viewer, for small changes with
   no round trip; click a feature to see which dimensions drive it.
 - **Variants.** Two or three ways to do it, drawn as see-through overlays, to pick from with a click.
-- **Check results on the model.** Overlaps and thin walls as markers in the viewer, each with "fix this".
 - **A mark that becomes a rule.** "In this pose these two clear by 2 mm", kept in the manifest and checked
   from then on.
 - **Marks from the real thing.** A photo of the print or a caliper reading pinned to a spot ("this hole came

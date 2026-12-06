@@ -156,7 +156,8 @@ class Studio:
     def watch(self):
         def sig():
             return (self._signature(self.pr.model, "*"), self._signature(self.pr.root / "control", "*.py"),
-                    self._signature(self.pr.feedback, "threads.json") + self._signature(self.pr.view / "changes", "changes.json"))
+                    self._signature(self.pr.feedback, "threads.json") + self._signature(self.pr.view / "changes", "changes.json")
+                    + self._signature(self.pr.view / "findings", "findings.json"))
         last = sig()
         while True:
             time.sleep(0.5)
@@ -172,7 +173,7 @@ class Studio:
             except OSError:
                 continue
             model_changed, code_changed = now[0] != last[0], now[1] != last[1]
-            if now[2] != last[2]:                  # a reply from Claude, or a new list of what changed
+            if now[2] != last[2]:                  # a reply from Claude, a new list of what changed, or a new run of the check
                 self.broadcast({"type": "notes"})
             last = now
             if model_changed:

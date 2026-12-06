@@ -12,6 +12,14 @@ description: Act on marks the user sent from the 3D viewer - pins, boxed areas a
 - Read the JSON, and read the picture next to it (`.png`): it shows the view the user had, with numbered pins.
 - Per pin:
   - `kind: "point"` — `part`, `model_mm` [x, y, z], `normal` (which way the clicked face points), `note`.
+  - `feature`, on a point pin when the viewer could tell — what the pin is on, recognised from the mesh and lit
+    up for the user when they clicked, so it is what they mean. `kind` and `text` (the hook prints the text), and:
+    `face`: `normal`, `side` (top, front, ... when square to the axes), `area_mm2`, `min` / `max`;
+    `hole`, `cylinder` (a peg, a boss), `round` (a rounded edge, or with `inside: true` a fillet): `d_mm`, `axis`,
+    `centre`, `length_mm`, `span_deg`;
+    `edge` (the click was close to a sharp edge): `shape` straight / circle / path, `length_mm`, `from` / `to` or
+    `d_mm` / `centre` / `axis`, `outside` (a corner that sticks out), `between` (the two faces' normals);
+    `surface`: something curved that is none of these.
   - `kind: "area"` — `parts[]` each with `model_min_mm` / `model_max_mm` (the box, per part), `note`.
   - `context` — what the viewer showed: joint values, pull-apart, assembly step, cut plane, hidden parts.
   - `posed_mm` is only where the spot was on screen (moved by pose and explode). Don't use it for geometry.
@@ -29,7 +37,11 @@ description: Act on marks the user sent from the 3D viewer - pins, boxed areas a
 
 `model_mm` is in OpenSCAD model coordinates, at rest, whatever the pose was. So:
 
-1. Open the module for `part` in `model/parts.scad`.
+1. Open the module for `part` in `model/parts.scad`. If the pin has a `feature`, look for that: "hole 3.4 across,
+   6 long, axis Z, centre [x, y, z]" is one particular hole, and "make this 4" is about its diameter. Its sizes
+   are measured on the mesh (a hole drawn with few facets measures across its corners, and a hole from
+   `fasteners.scad` is drawn with its clearance): find the variable or the library call that makes it and change
+   that. Never paste the measured number in.
 2. Work out which feature occupies that coordinate, using the variables in `spec.scad` (e.g. z = 30 with
    normal [0, 0, -1] on `lid` is the lid's underside). The normal tells you which face of a wall was meant.
 3. If it's unclear which feature the user means, render that part from the side the normal points to

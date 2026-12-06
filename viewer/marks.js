@@ -4,18 +4,20 @@
 // posed by the viewer, so that frame is the .scad model frame (model_mm), whatever the pose or explode; posed_mm is
 // where the spot is on screen right now.
 //
-// initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context, extra, onMode })
+// initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context, extra, onMode, featureOf })
 //   anchor:     panel element the "Mark spots" section goes after
 //   pickables:  () => [{ mesh, name, frame, ref? }]   the meshes a click can hit (not see-through); coordinates are
 //               reported in ref's local frame (default: the mesh's own), labelled with `frame`
 //   context:    () => object                     what the page is showing (joint values, explode, step, cut, ...)
 //   extra:      optional { count(), data(), text(), draw(g, w, h) }: measurements, sent and drawn along with the pins
 //   onMode:     optional mode => void          called when Pin or Box is switched on (to switch other click modes off)
+//   featureOf:  optional (mesh, triangle, point in the mesh's frame, tol mm) => what the spot is on (features.js):
+//               { kind, text, ..., tris | path }. Sent with the pin as "feature", and drawn on the part
 // returns { frame(), stop(), drop(set, n) }: call frame once per animation frame (moves the number labels, keeps pins
 // a constant size); stop() switches Pin / Box off; drop() takes away pin n of a set that was sent ("marks-<stamp>"),
 // for when Claude's reply to it is shown in its place
 
-export function initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context, extra, onMode }) {
+export function initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context, extra, onMode, featureOf }) {
   const css = document.createElement("style");
   css.textContent = `
   .mk-label { position:absolute; transform:translate(-50%, -135%); min-width:18px; padding:1px 5px; border-radius:9px; background:#ff2bd6;
@@ -26,6 +28,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
   #mk_list li .mk-head { display:flex; gap:6px; align-items:baseline; }
   #mk_list li .mk-n { background:#ff2bd6; color:#fff; border-radius:9px; padding:0 6px; font-weight:700; }
   #mk_list li .mk-what { flex:1; color:#d8dbe0; font-size:12px; }
+  #mk_list li .mk-feat { color:#ff9be9; font-size:12px; margin-top:2px; }
   #mk_list li .mk-del { padding:0 7px; }
   #mk_list li input { width:100%; margin-top:4px; background:#2a2e34; color:#d8dbe0; border:1px solid #33373d; border-radius:5px; padding:4px 6px; font:inherit; }
   #mk_status { min-height:1em; }
@@ -35,7 +38,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
   const sec = document.createElement("div");
   sec.innerHTML = `<h2>Mark spots for Claude</h2>
     <div class="row"><button id="mk_pin" title="Click (or tap) a part to drop a numbered pin">Pin</button><button id="mk_box" title="Drag a box around an area (Shift+drag also works in Pin mode)">Box</button><button id="mk_send">Send to Claude</button><button id="mk_copy">Copy</button><button id="mk_clear">Clear</button></div>
-    <div class="note">Pin on: click a part to drop a numbered pin. Box on (or Shift+drag): drag round an area. Type what you mean in each pin's box, then <b>Send to Claude</b> (saves the pins and a picture for Claude) or Copy (text to paste).</div>
+    <div class="note">Pin on: click a part to drop a numbered pin: on a face, in a hole, on a round, or close to an edge to mean the edge. What the pin is on lights up. Box on (or Shift+drag): drag round an area. Type what you mean in each pin's box, then <b>Send to Claude</b> (saves the pins and a picture for Claude) or Copy (text to paste).</div>
     <ol id="mk_list"></ol><div class="note" id="mk_status"></div>`;
   anchor.after(sec);
   const $ = id => document.getElementById(id);
@@ -80,6 +83,27 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
     m.renderOrder = 999; m.raycast = noRay; m.userData.mk = true;
     return m;
   }
+  // The feature a pin is on, drawn on the part: its triangles tinted, or the edge as a line.
+  function light(mesh, tris, path) {
+    let o = null;
+    if (tris?.length) {
+      const src = mesh.geometry.attributes.position.array, a = new Float32Array(tris.length * 9);
+      tris.forEach((t, i) => a.set(src.subarray(t * 9, t * 9 + 9), i * 9));
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(a, 3));
+      o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false,
+                                                           polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    } else if (path?.length > 1) {
+      // a tube, so that the edge has some width on screen
+      const curve = new THREE.CurvePath();
+      for (let i = 0; i + 1 < path.length; i++) curve.add(new THREE.LineCurve3(new THREE.Vector3(...path[i]), new THREE.Vector3(...path[i + 1])));
+      const size = new THREE.Box3().setFromPoints(path.map(q => new THREE.Vector3(...q))).getSize(new THREE.Vector3()).length();
+      o = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(600, (path.length - 1) * 2), Math.max(0.12, size * 0.006), 6, false),
+                         new THREE.MeshBasicMaterial({ color: 0xff2bd6, depthTest: false, transparent: true, opacity: 0.9 }));
+      o.renderOrder = 998;
+    }
+    if (o) { o.raycast = noRay; o.userData.mk = true; mesh.add(o); }
+    return o;
+  }
   function addLabel(n) { const d = document.createElement("div"); d.className = "mk-label"; d.textContent = n; labels.appendChild(d); return d; }
 
   function dropPin(cx, cy) {
@@ -87,10 +111,18 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
     if (!p) return status("Nothing there to pin (see-through and hidden parts are skipped).");
     const obj = pinObject(0xff2bd6);
     const ws = p.hit.object.getWorldScale(new THREE.Vector3());
-    if (Math.abs(ws.x - 1) + Math.abs(ws.y - 1) + Math.abs(ws.z - 1) < 0.01) { obj.position.copy(p.local); p.hit.object.add(obj); }   // rides on the part
+    const rides = Math.abs(ws.x - 1) + Math.abs(ws.y - 1) + Math.abs(ws.z - 1) < 0.01;
+    if (rides) { obj.position.copy(p.local); p.hit.object.add(obj); }                                                               // rides on the part
     else { obj.position.copy(p.hit.point); scene.add(obj); }                                                                        // (stretched meshes: cable pieces)
     const pin = { n: next++, kind: "point", part: p.name, frame: p.frame, model_mm: arr(p.local), normal: arr(p.nLocal),
                   posed_mm: arr(p.hit.point), context: context(), note: "", obj, label: null };
+    if (rides && featureOf && p.hit.faceIndex != null) {
+      // "close to an edge" is a few pixels on screen, whatever the zoom
+      const px = 2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(p.hit.point) / renderer.domElement.clientHeight;
+      let f = null;
+      try { f = featureOf(p.hit.object, p.hit.faceIndex, p.hit.object.worldToLocal(p.hit.point.clone()), 7 * px); } catch (e) {}
+      if (f) { const { tris, path, ...data } = f; pin.feature = data; pin.lit = light(p.hit.object, tris, path); }
+    }
     pin.label = addLabel(pin.n); pins.push(pin); list(); status(`Pin ${pin.n} on ${p.name}.`);
     focusNote(pin);
   }
@@ -158,9 +190,11 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
     const ol = $("mk_list"); ol.innerHTML = "";
     for (const p of pins) {
       const li = document.createElement("li");
-      li.innerHTML = `<div class="mk-head"><span class="mk-n"></span><span class="mk-what"></span><button class="mk-del" title="Remove">&times;</button></div><input placeholder="What about this spot?">`;
+      li.innerHTML = `<div class="mk-head"><span class="mk-n"></span><span class="mk-what"></span><button class="mk-del" title="Remove">&times;</button></div><div class="mk-feat"></div><input placeholder="What about this spot?">`;
       li.querySelector(".mk-n").textContent = p.n;
       li.querySelector(".mk-what").textContent = describe(p);
+      li.querySelector(".mk-feat").textContent = p.feature ? "on: " + p.feature.text : "";
+      if (p.feature) li.querySelector("input").placeholder = p.feature.kind === "edge" ? "What about this edge?" : p.feature.kind === "hole" ? "What about this hole?" : p.feature.kind === "face" ? "What about this face?" : "What about this spot?";
       const inp = li.querySelector("input"); inp.value = p.note; inp.maxLength = 1500;
       inp.oninput = () => { p.note = inp.value; };
       inp.onkeydown = e => e.stopPropagation();          // keys typed in the note never reach page shortcuts
@@ -171,6 +205,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
   function focusNote(p) { if (p.input && !matchMedia("(pointer: coarse)").matches) p.input.focus(); }
   function remove(p) {
     p.obj.removeFromParent(); p.helper?.removeFromParent(); p.label.remove();
+    if (p.lit) { p.lit.removeFromParent(); p.lit.geometry.dispose(); p.lit.material.dispose(); }
     pins.splice(pins.indexOf(p), 1); list();
   }
   $("mk_clear").onclick = () => { for (const p of [...pins]) remove(p); next = 1; status(""); };
@@ -180,14 +215,14 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
     return {
       page, url: location.pathname + location.search, context: context(),
       camera: { position: arr(camera.position), target: arr(controls.target) },
-      pins: pins.map(({ obj, helper, label, input, sets, ...rest }) => rest),
+      pins: pins.map(({ obj, helper, label, input, sets, lit, ...rest }) => rest),
       ...(extra?.count() ? { measurements: extra.data() } : {}),
     };
   }
   function text() {
     const d = payload();
     const lines = [`Marks from the 3D viewer (${page}). Coordinates: each part's own frame, mm.`];
-    for (const p of d.pins) lines.push(`${p.n}. ${describe(p)}${p.note ? ` -- "${p.note}"` : ""}`);
+    for (const p of d.pins) lines.push(`${p.n}. ${describe(p)}${p.feature ? ` (on: ${p.feature.text})` : ""}${p.note ? ` -- "${p.note}"` : ""}`);
     if (extra?.count()) lines.push("Measurements (between the parts as posed):", ...extra.text());
     return lines.join("\n");
   }

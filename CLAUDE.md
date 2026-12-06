@@ -47,7 +47,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.server` | Viewer at http://127.0.0.1:8770/ . Watches `model/` and `control/`, re-exports and reloads by itself. Run it in the background and leave it running |
 | `python -m studio.export [--force]` | One STL per part + resolved manifest into `out/view/` (the server does this itself) |
 | `python -m studio.render [--part P] [--set joint=value] [--views iso,front,...]` | PNGs in `renders/` for you to look at |
-| `python -m studio.check` | Collisions through each joint's travel (where, with a picture in `out/check/`) + closed / one body / fits the bed / no wall too thin to print + a tool reaches every spot in the manifest's `access` list + every `insertion` path is clear |
+| `python -m studio.check` | Collisions through each joint's travel (where, with a picture in `out/check/`) + closed / one body / fits the bed / no wall too thin to print + a tool reaches every spot in the manifest's `access` list + every `insertion` path is clear. The viewer pins each problem where it is |
 | `python -m studio.walls [part ...] [--min MM]` | Where a printed part is thinner than `min_wall` (default 0.8 mm), with a picture in `out/walls/`. Part of `check`; on its own for other limits |
 | `python -m studio.limits [--beyond N]` | How far each joint really travels before parts touch; the matching actuator range |
 | `python -m studio.space [--box X Y Z] [--near X Y Z] [--turn z]` | Free room inside the model through all its motion; where a box of that size fits (upright, or turned about an axis), with the OpenSCAD line |
@@ -70,7 +70,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.changes [--note T] [--again] [--reset]` | What changed since the last run: material added and removed per part, with where; the viewer draws it in green and red, with the model as it was one click away |
 | `python -m studio.reply PIN "text" [--status done / question / no]` / `--at PART X Y Z "text"` / `--list` | Answer a mark on the model itself: a pin with your reply, which the user accepts or answers back in the viewer |
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
-| `python -m pytest` | The tooling's own tests (`tests/`): every shipped model through every tool, and each check made to fail on purpose. Run after changing anything in `studio/` |
+| `python -m pytest` | The tooling's own tests (`tests/`): every shipped model through every tool, and each check made to fail on purpose. Run after changing anything in `studio/`. With pytest-xdist, `-n auto --dist loadgroup`: a few minutes instead of ten |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `limits`, `logic`,
 `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,
@@ -88,7 +88,9 @@ them with the `marks` skill: answer each on the model with `python -m studio.rep
 `python -m studio.pending_marks --done all`. The user accepts a reply in the viewer or answers it back; the
 same hook lists the ones they answered. `model_mm` in a
 mark is an OpenSCAD model coordinate (parts are exported at rest and only posed by the viewer), so you can go
-straight from the pin to the geometry in the part's module.
+straight from the pin to the geometry in the part's module. A pin also carries `feature`: what the viewer
+recognised under it from the mesh (a flat face, a hole, a cylinder, a rounded edge, a sharp edge) with its
+sizes. That is what the user saw light up, so it is what they mean.
 
 ## Model conventions
 
