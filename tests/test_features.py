@@ -121,8 +121,17 @@ def test_the_hook_says_what_a_pin_is_on(tmp_path):
     fb.mkdir(parents=True)
     pin = {"n": 1, "kind": "point", "part": "base", "model_mm": [10, 10, 5], "note": "make this 4 mm",
            "feature": {"kind": "hole", "text": "hole Ø6, 10 long, axis Z", "d_mm": 6, "axis": [0, 0, 1], "centre": [10, 10, 5], "length_mm": 10}}
-    (fb / "marks-20260101-120000.json").write_text(json.dumps({"received": "now", "pins": [pin, {"n": 2, "kind": "point", "part": "lid", "model_mm": [0, 0, 0]}]}), encoding="utf-8")
+    face = lambda z: {"part": "base", "model_mm": [1, 2, z], "feature": {"kind": "face", "text": f"flat face, top (+Z), at z {z}"}}
+    measured = {"n": 1, "distance_mm": 54.55, "from": face(30), "to": face(2), "between_features": "face to face", "between_features_mm": 28,
+                "target": {"of": "between", "what": "face to face", "now_mm": 28, "want_mm": 25}}
+    plain = {"n": 2, "distance_mm": 10, "from": {"part": "lid", "model_mm": [0, 0, 0]}, "to": {"part": "lid", "model_mm": [10, 0, 0]}, "note": "ok?"}
+    (fb / "marks-20260101-120000.json").write_text(json.dumps({"received": "now", "pins": [pin, {"n": 2, "kind": "point", "part": "lid", "model_mm": [0, 0, 0]}],
+                                                              "measurements": [measured, plain]}), encoding="utf-8")
     r = subprocess.run([sys.executable, "-m", "studio.pending_marks", "--project", str(tmp_path)], cwd=REPO, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0
     assert '1. base at [10, 10, 5] mm, on: hole Ø6, 10 long, axis Z: "make this 4 mm"' in r.stdout
     assert "2. lid at [0, 0, 0] mm:" in r.stdout, "a pin without a feature reads as before"
+    # a measurement between two features says what they are, the size between them, and the size the user asked for
+    assert ("M1. measured 54.55 mm from base at [1, 2, 30] (flat face, top (+Z), at z 30) to base at [1, 2, 2] (flat face, top (+Z), at z 2); "
+            "face to face 28 mm; SHOULD BE 25 mm face to face (now 28)") in r.stdout
+    assert 'M2. measured 10 mm from lid at [0, 0, 0] to lid at [10, 0, 0]: "ok?"' in r.stdout, "one without reads as before"

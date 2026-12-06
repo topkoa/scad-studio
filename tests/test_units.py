@@ -286,7 +286,8 @@ def test_server_serves_the_model_and_takes_marks(exported):
         assert [t["id"] for t in json.loads(_get(base + "/api/threads")[1])["threads"]] == [thread["id"]]
         for route, payload in (("/api/marks", marks), ("/api/input", b'{"id": "wave", "value": true}'),
                                ("/api/mode", b'{"mode": "manual"}'), ("/api/actuator", b'{"arm_servo": 10}'),
-                               ("/api/thread", json.dumps({"id": thread["id"], "action": "reopen", "text": "not mine"}).encode())):
+                               ("/api/thread", json.dumps({"id": thread["id"], "action": "reopen", "text": "not mine"}).encode()),
+                               ("/api/dimension", b'{"id": "body[0]", "value": 61}')):
             for origin in ("https://evil.example", "null", f"http://127.0.0.1:{port + 1}", f"http://evil.example:{port}"):
                 assert _get(base + route, data=payload, origin=origin)[0] == 403, f"{route} from {origin}"
             for ctype in ("text/plain", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x", None):
@@ -296,6 +297,26 @@ def test_server_serves_the_model_and_takes_marks(exported):
         assert saved() == before, "nothing was written by the refused requests"
         assert json.loads(_get(base + "/api/state")[1])["mode"] != "manual", "and the rig was not touched"
         assert reply.read(pr / "out" / "feedback")[0]["status"] == "note", "nor Claude's reply answered"
+        scad_file = pr / "model" / "parts.scad"
+        as_it_was = scad_file.read_bytes()
+        assert not (pr / "out" / "feedback" / "dimensions.json").exists(), "nor a dimension of the model changed"
+        # The viewer's sliders: the one request that writes into the model. A number, into a dimension that is there.
+        dims = {d["id"]: d for d in json.loads(_get(base + "/api/dimensions")[1])["dimensions"]}
+        assert dims["body[0]"]["value"] == 60 and "arm_angle" not in dims and "part" not in dims
+        move = lambda **body: _get(base + "/api/dimension", data=json.dumps(body).encode(), origin=here)
+        try:
+            for bad in ({"id": "nothing", "value": 1}, {"id": "body[0]", "value": "61"}, {"id": "body[0]", "value": True},
+                        {"id": "body[0]"}, {"id": "body[9]", "value": 1}, {"id": "../studio.json", "value": 1}, {"id": "body[0]", "value": 1e9}):
+                assert move(**bad)[0] == 400, bad
+            assert _get(base + "/api/dimension", data=b'{"id": "body[0]", "value": NaN}', origin=here)[0] == 400
+            assert scad_file.read_bytes() == as_it_was
+            code, body = move(id="body[0]", value=62.5)
+            assert code == 200 and json.loads(body) == {"ok": True, "from": 60.0, "value": 62.5}
+            assert b"= [62.5, 40, 30];" in scad_file.read_bytes() and len(scad_file.read_bytes()) == len(as_it_was) + 2
+            assert [(r["id"], r["from"], r["to"]) for r in json.loads((pr / "out" / "feedback" / "dimensions.json").read_text(encoding="utf-8"))] == [("body[0]", 60.0, 62.5)]
+        finally:
+            scad_file.write_bytes(as_it_was)                 # other tests use this copy of the model
+            (pr / "out" / "feedback" / "dimensions.json").unlink(missing_ok=True)
         answer = lambda **body: _get(base + "/api/thread", data=json.dumps(body).encode(), origin=here)[0]
         assert answer(id="no-such", action="close") == 400 and answer(id=thread["id"], action="reopen", text="") == 400
         assert answer(id=thread["id"], action="reopen", text="not there") == 200

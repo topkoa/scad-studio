@@ -35,6 +35,12 @@ Three sections appear at the top of the panel when there is something in them:
 - **Check**, after `python -m studio.check`: a pass, or each problem pinned in red where it is; a click shows the
   pose it happens in (`check` skill).
 
+**Dimensions**, further down: the plain numbers of `model/spec.scad` (in a model without one, of the source
+file) as sliders. Letting go of one writes the number into the file and the model rebuilds; the hook tells you
+once what the user changed. Give a dimension a sensible range with a comment in OpenSCAD's customizer form,
+`wall = 2;  // [1:0.2:4] wall thickness`; a dimension worked out from others is not listed.
+`python -m studio.dimensions` lists them.
+
 A pin the user drops lights up what it is on (a face, a hole, a round, an edge when the click is close to one)
 and says so in the list; that goes to you with the mark (`marks` skill).
 

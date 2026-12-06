@@ -3,15 +3,20 @@
 // are taken between the parts as posed, with the pull-apart ignored (an exploded view would only measure the
 // explosion). Each end is also kept as a model coordinate (the .scad frame, at rest), which is what Claude gets.
 //
-// initMeasure({ THREE, renderer, scene, camera, view, anchor, pickables, poseMatrix, onStart })
+// A click on a flat face, in a hole or on a peg also says so (features.js). Two such ends give the size people
+// mean: face to face, centre to centre, centre to face, whatever spots were clicked. Beside each measurement the
+// user can say what it should be: a number, sent as its target.
+//
+// initMeasure({ THREE, renderer, scene, camera, view, anchor, pickables, poseMatrix, onStart, featureOf })
 //   anchor:      panel element the "Measure" section goes after
 //   pickables:   () => [{ mesh, name }]      meshes a click can hit (visible, not see-through)
 //   poseMatrix:  mesh => Matrix4             the part's posed-but-not-pulled-apart world matrix
 //   onStart:     () => void                  called when Measure is switched on (to switch other click modes off)
+//   featureOf:   optional (mesh, triangle, point in the mesh's frame, tol) => what the spot is on (features.js)
 // returns { frame(), stop(), count(), data(), text(), draw(g, w, h) }
 //   data():      what is sent with the marks; draw(): the lines, onto a 2D copy of the picture
 
-export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pickables, poseMatrix, onStart }) {
+export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pickables, poseMatrix, onStart, featureOf }) {
   const COLOR = "#ffd21a", SNAP_PX = 14;
   const css = document.createElement("style");
   css.textContent = `
@@ -24,7 +29,11 @@ export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pick
   #ms_list .ms-d { flex:1; font-weight:700; font-variant-numeric:tabular-nums; }
   #ms_list .ms-more { color:#8b93a0; font-size:12px; font-variant-numeric:tabular-nums; }
   #ms_list .ms-del { padding:0 7px; }
-  #ms_list input { width:100%; margin-top:4px; background:#2a2e34; color:#d8dbe0; border:1px solid #33373d; border-radius:5px; padding:4px 6px; font:inherit; box-sizing:border-box; }
+  #ms_list .ms-want { display:flex; gap:6px; align-items:center; margin-top:4px; color:#8b93a0; font-size:12px; }
+  #ms_list .ms-want select, #ms_list .ms-want input { width:auto; margin:0; background:#2a2e34; color:#d8dbe0; border:1px solid #33373d; border-radius:5px; padding:3px 5px; font:inherit; min-width:0; }
+  #ms_list .ms-want input { width:64px; }
+  #ms_list .ms-want select { flex:1; }
+  #ms_list input.ms-note { width:100%; margin-top:4px; background:#2a2e34; color:#d8dbe0; border:1px solid #33373d; border-radius:5px; padding:4px 6px; font:inherit; box-sizing:border-box; }
   button.ms-on { background:${COLOR} !important; border-color:${COLOR} !important; color:#111 !important; }`;
   document.head.appendChild(css);
 
@@ -88,11 +97,13 @@ export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pick
         if (d < best) { best = d; local.copy(v); snapped = true; }
       }
     }
-    return { mesh, part: list.find(p => p.mesh === mesh).name, local, normal: hit.face ? hit.face.normal.clone() : null, snapped };
+    return { mesh, tri: hit.faceIndex, part: list.find(p => p.mesh === mesh).name, local, normal: hit.face ? hit.face.normal.clone() : null, snapped };
   }
   function end(p) {                       // an end point that rides on its part
     const obj = dot(); obj.position.copy(p.local); p.mesh.add(obj);
-    return { ...p, obj };
+    let feature = null;
+    if (featureOf && p.tri != null) try { const f = featureOf(p.mesh, p.tri, p.local, 0); if (f) { const { tris, path, ...rest } = f; feature = rest; } } catch (e) {}
+    return { ...p, obj, feature };
   }
 
   let down = null, moved = null;
@@ -110,31 +121,65 @@ export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pick
                                 new THREE.LineBasicMaterial({ color: COLOR, depthTest: false, transparent: true }));
     line.renderOrder = 996; line.raycast = noRay; line.frustumCulled = false; scene.add(line);
     const label = document.createElement("div"); label.className = "ms-label"; labels.appendChild(label);
-    const m = { n: next++, a: first, b: end(p), line, label, note: "" };
+    const m = { n: next++, a: first, b: end(p), line, label, note: "", of: "distance", want: "" };
+    if (between(m)) m.of = "between";
     first = null; measures.push(m); list();
     status(`M${m.n}: ${values(m).distance_mm.toFixed(2)} mm. Click again for another.`);
   }, { capture: true });
 
   // ---------- numbers ----------
   const A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3();
+  // What an end's feature is for measuring: a plane (a flat face) or a line (the axis of a hole or a peg), as posed.
+  function shape(e) {
+    const f = e.feature, M = poseMatrix(e.mesh);
+    if (f?.kind === "face") return { plane: true, dir: new THREE.Vector3(...f.normal).transformDirection(M), at: e.local.clone().applyMatrix4(M) };
+    if (f?.kind === "hole" || f?.kind === "cylinder") return { plane: false, dir: new THREE.Vector3(...f.axis).transformDirection(M), at: new THREE.Vector3(...f.centre).applyMatrix4(M) };
+    return null;
+  }
+  // The size between two features that are square to each other: face to face, centre to centre, centre to face.
+  function between(m) {
+    const a = shape(m.a), b = shape(m.b);
+    if (!a || !b) return null;
+    const d = b.at.clone().sub(a.at), c = Math.abs(a.dir.dot(b.dir));
+    if (a.plane && b.plane) return c > 0.9998 ? { mm: Math.abs(d.dot(a.dir)), what: "face to face" } : null;
+    if (!a.plane && !b.plane) return c > 0.9998 ? { mm: d.addScaledVector(a.dir, -d.dot(a.dir)).length(), what: "centre to centre" } : null;
+    const plane = a.plane ? a : b;
+    return c < 0.02 ? { mm: Math.abs(d.dot(plane.dir)), what: "centre to face" } : null;
+  }
   function values(m) {
     A.copy(m.a.local).applyMatrix4(poseMatrix(m.a.mesh)); B.copy(m.b.local).applyMatrix4(poseMatrix(m.b.mesh));
     const d = B.clone().sub(A);
     const out = { distance_mm: r2(d.length()), delta_mm: arr(d) };
     if (m.a.normal) { N.copy(m.a.normal).transformDirection(poseMatrix(m.a.mesh)); out.square_to_first_face_mm = r2(Math.abs(d.dot(N))); }
+    const bt = between(m);
+    if (bt) { out.between_features_mm = r2(bt.mm); out.between_features = bt.what; }
     return out;
   }
+  // The sizes a target can be set on: [key, words, value]
+  function sizes(m, val = values(m)) {
+    return [
+      ...(val.between_features_mm !== undefined ? [["between", val.between_features, val.between_features_mm]] : []),
+      ["distance", "spot to spot", val.distance_mm],
+      ["dx", "along X", Math.abs(val.delta_mm[0])], ["dy", "along Y", Math.abs(val.delta_mm[1])], ["dz", "along Z", Math.abs(val.delta_mm[2])],
+      ...(val.square_to_first_face_mm !== undefined ? [["square", "square to the first face", val.square_to_first_face_mm]] : []),
+    ];
+  }
+  const chosen = (m, val) => { const all = sizes(m, val); return all.find(s => s[0] === m.of) || all.find(s => s[0] === "distance"); };
+  const wanted = m => m.want !== "" && isFinite(+m.want) ? +m.want : null;
   function data() {
     return measures.map(m => ({
       n: m.n, note: m.note, ...values(m),
-      from: { part: m.a.part, model_mm: arr(m.a.local), normal: m.a.normal ? arr(m.a.normal) : null, corner: m.a.snapped },
-      to: { part: m.b.part, model_mm: arr(m.b.local), normal: m.b.normal ? arr(m.b.normal) : null, corner: m.b.snapped },
+      ...(wanted(m) !== null ? { target: { of: chosen(m)[0], what: chosen(m)[1], now_mm: chosen(m)[2], want_mm: wanted(m) } } : {}),
+      from: { part: m.a.part, model_mm: arr(m.a.local), normal: m.a.normal ? arr(m.a.normal) : null, corner: m.a.snapped, ...(m.a.feature ? { feature: m.a.feature } : {}) },
+      to: { part: m.b.part, model_mm: arr(m.b.local), normal: m.b.normal ? arr(m.b.normal) : null, corner: m.b.snapped, ...(m.b.feature ? { feature: m.b.feature } : {}) },
     }));
   }
   const fmt = a => `(${a.map(x => x.toFixed(1)).join(", ")})`;
   function text() {
     return data().map(d => `M${d.n}. ${d.distance_mm.toFixed(2)} mm from ${d.from.part} ${fmt(d.from.model_mm)} to ${d.to.part} ${fmt(d.to.model_mm)}`
-      + ` (dx ${d.delta_mm[0]}, dy ${d.delta_mm[1]}, dz ${d.delta_mm[2]})${d.note ? ` -- "${d.note}"` : ""}`);
+      + ` (dx ${d.delta_mm[0]}, dy ${d.delta_mm[1]}, dz ${d.delta_mm[2]})`
+      + (d.between_features ? `; ${d.between_features} ${d.between_features_mm} mm` : "")
+      + (d.target ? `; should be ${d.target.want_mm} mm ${d.target.what} (now ${d.target.now_mm})` : "") + (d.note ? ` -- "${d.note}"` : ""));
   }
 
   // ---------- list ----------
@@ -143,10 +188,16 @@ export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pick
     for (const m of measures) {
       const li = document.createElement("li");
       li.innerHTML = `<div class="ms-head"><span class="ms-n"></span><span class="ms-d"></span><button class="ms-del" title="Remove">&times;</button></div>
-        <div class="ms-more"></div><input placeholder="Should it be something else? (sent with the marks)">`;
+        <div class="ms-more"></div>
+        <div class="ms-want"><select title="Which size the number is for"></select><span>should be</span><input type="number" step="any" placeholder="mm" title="What this size should be, in mm. Sent to Claude as the target"></div>
+        <input class="ms-note" placeholder="Anything to add? (sent with the marks)">`;
       li.querySelector(".ms-n").textContent = "M" + m.n;
       m.dEl = li.querySelector(".ms-d"); m.moreEl = li.querySelector(".ms-more");
-      const inp = li.querySelector("input"); inp.value = m.note; inp.maxLength = 1500;
+      const sel = li.querySelector("select"), want = li.querySelector(".ms-want input");
+      for (const [key, words] of sizes(m)) { const o = document.createElement("option"); o.value = key; o.textContent = words; sel.append(o); }
+      sel.value = chosen(m)[0]; sel.onchange = () => { m.of = sel.value; };
+      want.value = m.want; want.oninput = () => { m.want = want.value; }; want.onkeydown = e => e.stopPropagation();
+      const inp = li.querySelector(".ms-note"); inp.value = m.note; inp.maxLength = 1500;
       inp.oninput = () => { m.note = inp.value; };
       inp.onkeydown = e => e.stopPropagation();
       li.querySelector(".ms-del").onclick = () => remove(m);
@@ -176,9 +227,10 @@ export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pick
       scale(m.a.obj, pa); scale(m.b.obj, pb);
       m.line.visible = vis;
       const g = m.line.geometry.getAttribute("position"); g.setXYZ(0, pa.x, pa.y, pa.z); g.setXYZ(1, pb.x, pb.y, pb.z); g.needsUpdate = true;
-      const val = values(m), t = val.distance_mm.toFixed(2) + " mm";
-      if (m.dEl && m.dEl.textContent !== t) m.dEl.textContent = t;
-      const more = `${m.a.part} → ${m.b.part} · Δx ${val.delta_mm[0].toFixed(2)}  Δy ${val.delta_mm[1].toFixed(2)}  Δz ${val.delta_mm[2].toFixed(2)}`
+      const val = values(m), size = chosen(m, val), t = size[2].toFixed(2) + " mm" + (wanted(m) !== null ? ` → ${wanted(m)}` : "");
+      const head = size[0] === "distance" ? t : `${t} ${size[1]}`;
+      if (m.dEl && m.dEl.textContent !== head) m.dEl.textContent = head;
+      const more = `${m.a.part} → ${m.b.part}` + (size[0] === "distance" ? "" : ` · spot to spot ${val.distance_mm.toFixed(2)}`) + ` · Δx ${val.delta_mm[0].toFixed(2)}  Δy ${val.delta_mm[1].toFixed(2)}  Δz ${val.delta_mm[2].toFixed(2)}`
         + (val.square_to_first_face_mm !== undefined ? ` · square to first face ${val.square_to_first_face_mm.toFixed(2)}` : "");
       if (m.moreEl && m.moreEl.textContent !== more) m.moreEl.textContent = more;
       mid.copy(pa).add(pb).multiplyScalar(0.5).project(camera);
@@ -198,7 +250,7 @@ export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pick
       g.strokeStyle = COLOR; g.fillStyle = COLOR; g.lineWidth = 2.5;
       g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
       for (const [x, y] of [[x0, y0], [x1, y1]]) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
-      const t = `M${m.n}  ${values(m).distance_mm.toFixed(2)} mm`;
+      const t = `M${m.n}  ${chosen(m)[2].toFixed(2)} mm` + (wanted(m) !== null ? ` → ${wanted(m)}` : "");
       g.font = "bold 14px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
       const tw = g.measureText(t).width + 12, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
       g.beginPath(); g.roundRect(mx - tw / 2, my - 10, tw, 20, 10); g.fill();

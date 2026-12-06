@@ -7,6 +7,8 @@
 - POST /api/marks saves the pins dropped in the viewer to out/feedback/ for Claude to read.
 - GET /api/threads lists Claude's replies pinned on the model (studio.reply); POST /api/thread is the user
   closing one or answering it.
+- GET /api/dimensions lists the model's plain numbers (studio.dimensions); POST /api/dimension changes one in
+  the model's file, from this PC only: the viewer's sliders.
 - Every POST must come from the viewer's own page (or from no page at all: a script) and carry
   Content-Type: application/json, so that a page on another website cannot write marks or drive the rig.
 - When the manifest has a "control" section it runs the project's control code on a virtual rig and streams
@@ -27,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from . import reply
+from . import dimensions, reply
 from .export import export
 from .project import STUDIO_ROOT, Project, args
 from .sim.rig import Rig
@@ -309,6 +311,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(STUDIO.rig.state() if STUDIO.rig else {"error": "this model has no control software"})
         if path == "/api/threads":
             return self._json({"threads": [t for t in reply.read(STUDIO.pr.feedback) if t.get("status") != "closed"]})
+        if path == "/api/dimensions":
+            return self._json({"dimensions": dimensions.read(STUDIO.pr.root), "can_change": self._local()})
         if path == "/api/events":
             return self._events()
         return self._send(404, b"not found", "text/plain")
@@ -350,6 +354,25 @@ class Handler(BaseHTTPRequestHandler):
                 STUDIO.broadcast({"type": "notes"})
                 return self._json({"ok": True, "status": t["status"]})
             except (ValueError, TypeError, RecursionError) as e:
+                return self._json({"error": str(e)[:200]}, 400)
+        if path == "/api/dimension":
+            # The one request that changes the model's files. So: from this PC only (never from another device
+            # with --lan), only a number, and only into a dimension that is already in the file as a plain
+            # number (studio.dimensions finds them: the request names one, it never says where to write).
+            if not self._local():
+                return self._json({"error": "dimensions can only be changed on the PC the viewer runs on"}, 403)
+            raw = self._body(4096)
+            if raw is None:
+                return self._json({"error": "too large"}, 413)
+            try:
+                body = json.loads(raw, parse_constant=_no_constant)
+                if not isinstance(body, dict) or not isinstance(body.get("id"), str):
+                    raise ValueError("expected {id, value}")
+                with _marks_lock:
+                    _, old, new = dimensions.change(STUDIO.pr.root, body["id"], body.get("value"))
+                    dimensions.note(STUDIO.pr.root, body["id"], old, new)
+                return self._json({"ok": True, "from": old, "value": new})
+            except (ValueError, TypeError, RecursionError, OSError) as e:
                 return self._json({"error": str(e)[:200]}, 400)
         if path not in ("/api/input", "/api/mode", "/api/actuator"):
             return self._json({"error": "not found"}, 404)

@@ -35,8 +35,15 @@ def summary(f, root):
     for q in d.get("measurements", []):
         a, b = q.get("from", {}), q.get("to", {})
         note = (q.get("note") or "").strip()
-        lines.append(f"    M{q.get('n')}. measured {q.get('distance_mm')} mm from {a.get('part', '?')} at {a.get('model_mm')} "
-                     f"to {b.get('part', '?')} at {b.get('model_mm')}" + (f': "{note}"' if note else ""))
+        on = lambda e: f" ({str(e['feature']['text'])[:120]})" if (e.get("feature") or {}).get("text") else ""
+        line = (f"    M{q.get('n')}. measured {q.get('distance_mm')} mm from {a.get('part', '?')} at {a.get('model_mm')}{on(a)} "
+                f"to {b.get('part', '?')} at {b.get('model_mm')}{on(b)}")
+        if q.get("between_features"):                  # the size between the two features, wherever on them the clicks fell
+            line += f"; {q['between_features']} {q.get('between_features_mm')} mm"
+        t = q.get("target") or {}
+        if t.get("want_mm") is not None:
+            line += f"; SHOULD BE {t['want_mm']} mm {t.get('what', '')} (now {t.get('now_mm')})"
+        lines.append(line + (f': "{note}"' if note else ""))
     return lines
 
 
@@ -69,6 +76,15 @@ def main(argv):
               '`python -m studio.reply <id> "..."` (`marks` skill):')
         for t in answered[:12]:
             print("- " + line(t))
+    try:
+        from .dimensions import changed
+        moved = changed(root, tell=True)
+    except Exception:
+        moved = []
+    if moved:
+        print("[scad-studio] The user changed dimensions with the viewer's sliders (the model file is already changed; "
+              "this is said once): " + "; ".join(f"{r['id']} {r['from']:g} -> {r['to']:g}" for r in moved[:30])
+              + ". Take these as theirs: do not put them back. Run `python -m studio.check` before building on them.")
     if not files:
         return 0
     print(f"[scad-studio] The user sent {len(files)} set(s) of marks from the 3D viewer that have not been handled yet. "

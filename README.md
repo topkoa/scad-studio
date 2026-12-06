@@ -64,6 +64,8 @@ That shows the example (a box with a hinged lid).
 | **Seeing what changed** | After each change Claude lists what it did to the model, and the viewer draws it: added material in green, removed in red, the rest faint, and the model as it was before one click away. A part that is not on the list was not touched |
 | **Replies on the model** | Claude answers each pin where you put it: done, not changed and why, or a question. Press OK, or type what is still wrong and it goes back to Claude with your next message |
 | **Pins that know what they are on** | A pin lights up the thing it sits on and says what it is: a flat face and which way it looks, a hole or a peg with its diameter and depth, a rounded edge with its radius, or the edge itself when you click close to one. "Make this 4 mm" then needs no more words |
+| **A size, and what it should be** | Measure between two faces, two holes, or a hole and a face: the viewer gives the size between them, wherever on them you clicked, and you type the size you want beside it. Claude gets "face to face 28, should be 25" |
+| **Sliders for the model's dimensions** | Every plain number among the model's named dimensions is a slider in the viewer. Let go and the model rebuilds: for trying a wall at 2.4 instead of 2 there is no need to ask. Claude is told what you changed |
 | **Problems shown where they are** | What the check finds (parts that overlap, a wall too thin to print, a screw no tool reaches, a part that cannot be put in) is pinned on the model in red. Click one: the model goes to the pose it happens in and the camera turns to it |
 | **Measuring** | Click two spots for the distance between them (snaps to corners). The number follows the joints, so you can read a gap with the lid open. Add "make this 90" and send it like a pin |
 | **Motion** | Hinges, slides, screws, gears and linkages described in one manifest file; the viewer poses the parts |
@@ -107,6 +109,10 @@ What Claude changed, in green and red, and its replies pinned where you asked:
 A problem from the check in red, and pins that say what they are on (the lid's top face, an edge of the base):
 
 ![The closed box with the overlap at the hinge in red, the lid's top tinted and one upright edge of the base drawn as a line](docs/img/viewer-check.png)
+
+The model's dimensions as sliders (the wall was moved from 2 to 3), and a measurement between two faces with the size it should be:
+
+![The open box, a measurement reading 28.00 mm with an arrow to 25, and a list of sliders with the wall slider marked as moved](docs/img/viewer-dimensions.png)
 
 Measure between two clicks, with the numbers sent to Claude along with your note:
 
@@ -188,6 +194,7 @@ Tools, if you want to run them yourself (all take `--project DIR`):
 | `python -m studio.render --set lid_open=70` | PNG views in `renders/` |
 | `python -m studio.check` | collisions, printability, tool access, insertion paths |
 | `python -m studio.changes` | what changed since the last run, per part, shown in the viewer |
+| `python -m studio.dimensions` | the model's named numbers: list them, set one (the viewer's sliders do the same) |
 | `python -m studio.limits --beyond 20` | how far each joint can really go |
 | `python -m studio.space --box 36 20 8` | where a thing of that size fits inside |
 | `python -m studio.wiring` | cable lengths and routes, wiring table in `out/wiring/` |
@@ -253,13 +260,12 @@ Saying what you want, and seeing what you got:
 - **A timeline.** A snapshot of the model at every change, to scrub back through and restore from.
 - **More from a picked feature.** A pin already says what it is on. Still to come: the wall thickness there,
   two faces picked giving the distance between them, and the feature lighting up under the pointer before the click.
-- **A target on a measurement.** The measurement reads 12.3; type "15" beside it instead of a sentence.
 - **Drag to say how far.** Pull a face or a feature: Claude gets a direction and a distance.
 - **Sketch over the view.** Draw freehand on the picture; it is sent with the camera, so the lines can be laid
   back onto the model.
 - **Spoken notes** on a pin, typed out by the browser.
-- **Dimension sliders.** The named dimensions of `spec.scad` as sliders in the viewer, for small changes with
-  no round trip; click a feature to see which dimensions drive it.
+- **Which dimensions drive this?** Click a feature to see the sliders that move it; and rebuild only the parts
+  a slider touches, so that it answers faster.
 - **Variants.** Two or three ways to do it, drawn as see-through overlays, to pick from with a click.
 - **A mark that becomes a rule.** "In this pose these two clear by 2 mm", kept in the manifest and checked
   from then on.

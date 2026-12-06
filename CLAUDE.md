@@ -68,6 +68,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.sim.calibrate ACTUATOR [--hw]` / `studio.sim.service` | On the device: jog one actuator to find its real limits / write a start-at-boot service file |
 | `python -m studio.pending_marks [--done all]` | Marks from the viewer not yet handled, and replies the user answered / archive the marks |
 | `python -m studio.changes [--note T] [--again] [--reset]` | What changed since the last run: material added and removed per part, with where; the viewer draws it in green and red, with the model as it was one click away |
+| `python -m studio.dimensions [set NAME VALUE] [--changed]` | The model's named numbers (plain numbers in `spec.scad`): list, set one. The viewer shows them as sliders, which write the file the same way |
 | `python -m studio.reply PIN "text" [--status done / question / no]` / `--at PART X Y Z "text"` / `--list` | Answer a mark on the model itself: a pin with your reply, which the user accepts or answers back in the viewer |
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
 | `python -m pytest` | The tooling's own tests (`tests/`): every shipped model through every tool, and each check made to fail on purpose. Run after changing anything in `studio/`. With pytest-xdist, `-n auto --dist loadgroup`: a few minutes instead of ten |
@@ -90,7 +91,13 @@ same hook lists the ones they answered. `model_mm` in a
 mark is an OpenSCAD model coordinate (parts are exported at rest and only posed by the viewer), so you can go
 straight from the pin to the geometry in the part's module. A pin also carries `feature`: what the viewer
 recognised under it from the mesh (a flat face, a hole, a cylinder, a rounded edge, a sharp edge) with its
-sizes. That is what the user saw light up, so it is what they mean.
+sizes. That is what the user saw light up, so it is what they mean. A measurement may carry `target`: the size the
+user typed beside it ("face to face 28, should be 25").
+
+The user can also change the model without you: the viewer shows the plain numbers of `spec.scad` as sliders
+and writes the file when one is moved. The hook says so once ("wall 2 -> 3"). Those values are theirs: build
+on them, never put them back unasked, and run the check, which nobody has run on them yet. A dimension worth
+trying by hand can be given its range in the file: `wall = 2;  // [1:0.2:4] wall thickness`.
 
 ## Model conventions
 
