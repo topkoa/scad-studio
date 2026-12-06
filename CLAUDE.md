@@ -21,7 +21,8 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 
 - `model/` — the design. `studio.json` (manifest: parts, colours, joints, explode, actuators), `spec.scad`
   (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
-  on faces) and `art/` (SVG and font files). Project-owned.
+  on faces) and `art/` (SVG and font files), `fasteners.scad` (holes for screws, heat-set inserts, nuts,
+  magnets). Project-owned, except the two libraries `art.scad` and `fasteners.scad`, which the template updates.
 - `control/` — control software, only for models driven by code (`logic` skill). Project-owned.
 - `studio/`, `viewer/`, `.claude/`, `docs/patterns/` — the tooling. Template-owned: fix bugs here if you must,
   but don't put project-specific things in them.
@@ -37,7 +38,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.server` | Viewer at http://127.0.0.1:8770/ . Watches `model/` and `control/`, re-exports and reloads by itself. Run it in the background and leave it running |
 | `python -m studio.export [--force]` | One STL per part + resolved manifest into `out/view/` (the server does this itself) |
 | `python -m studio.render [--part P] [--set joint=value] [--views iso,front,...]` | PNGs in `renders/` for you to look at |
-| `python -m studio.check` | Collisions through each joint's travel + closed / one body / fits the bed |
+| `python -m studio.check` | Collisions through each joint's travel + closed / one body / fits the bed + a tool reaches every spot in the manifest's `access` list |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
 | `python -m studio.plates [--mix --slots N]` | Print files packed onto plates, one per print job: `out/print/plates/` with a plan and a drawing |
 | `python -m studio.sheet` | Parts sheet in `out/sheet/`: what to print, what to buy, filament weights, assembly steps |
@@ -47,7 +48,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`,
-`check`, `print`, `plates`, `filaments`, `artwork`, `parts-sheet`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, multi-filament and flexible
+`check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `parts-sheet`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, fasteners, multi-filament and flexible
 parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
@@ -63,6 +64,8 @@ straight from the pin to the geometry in the part's module.
 
 - Units mm. Front faces -Y, top is +Z, +X is the model's right. Say which face you mean in these terms.
 - Every dimension is a named variable in `spec.scad`. No bare numbers in part modules.
+- Screws, threaded inserts, nuts and magnets: holes come from `fasteners.scad`, never hand-typed diameters;
+  each group of fasteners gets an `access` entry and a hardware line (`fasteners` skill).
 - One module per part, named like the part. `part = "assembly";` at the top of `parts.scad`, an `if / else if`
   dispatch at the bottom ending in `else assert(false, str("unknown part: ", part));`. Tools select a part
   with `-D part="name"`. The `assembly` branch draws everything, coloured and posed by the joint variables.
@@ -95,7 +98,7 @@ straight from the pin to the geometry in the part's module.
 
 - Don't add features nobody asked for to a part. Propose them.
 - `studio.check` must pass before you call a CAD change done. It does not prove wall thickness, holes that
-  stop short, tool access or that a captive part can be put in: look at a cut view or a render for those.
+  stop short, access to fasteners not declared under `access`, or that a captive part can be put in: look at a cut view or a render for those.
 - When a tool fails, report the failure with its output. A check that didn't run is not a check that passed.
 - Judge a background command by its own exit code and output, not by the shell's.
 - Never commit secrets. `.env` and `studio.local.json` are git-ignored; keep them that way.

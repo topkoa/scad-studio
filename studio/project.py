@@ -129,7 +129,23 @@ def validate(m):
             _need(by[host].get("kind") != "bought" and by[host].get("print") is not False,
                   f"part {n}: print_with names {host}, which is not printed")
     hardware = m.get("hardware", [])
+    if isinstance(hardware, str):                    # "$name": the list is printed by the model
+        _need(hardware.startswith("$"), '"hardware" must be a list, or "$name" for a list printed by the model')
+        hardware = []
     _need(isinstance(hardware, list), '"hardware" must be a list of {"item": "M3 x 8 screw", "qty": 4}')
+    access = m.get("access", [])
+    _need(isinstance(access, list), '"access" must be a list')
+    for a in access:
+        _need(isinstance(a, dict) and isinstance(a.get("name"), str), 'access: each entry needs a "name"')
+        w = f"access {a['name']!r}"
+        _need(isinstance(a.get("at"), list) or (isinstance(a.get("at"), str) and a["at"].startswith("$")),
+              f'{w}: "at" must be a point, a list of points, or "$name"')
+        _vec(a.get("from"), f'{w}: "from" (the direction the tool comes from)')
+        _need(a.get("part") is None or a["part"] in names, f"{w}: unknown part {a.get('part')!r}")
+        for n in a.get("without", []):
+            _need(n in names, f"{w}: \"without\" names unknown part {n!r}")
+        for j in a.get("pose", {}):
+            _need(j in joints, f"{w}: \"pose\" names unknown joint {j!r}")
     for h in hardware:
         _need(isinstance(h, dict) and isinstance(h.get("item"), str) and h["item"], 'hardware: each entry needs an "item" text')
         _need(isinstance(h.get("qty", 1), int) and not isinstance(h.get("qty", 1), bool) and h.get("qty", 1) > 0,

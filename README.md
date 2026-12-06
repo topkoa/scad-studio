@@ -64,15 +64,16 @@ That shows the example (a box with a hinged lid).
 | **Measuring** | Click two spots for the distance between them (snaps to corners). The number follows the joints, so you can read a gap with the lid open. Add "make this 90" and send it like a pin |
 | **Motion** | Hinges, slides, gears and linkages described in one manifest file; the viewer poses the parts |
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
-| **Design checks** | Real collision tests through every joint's travel, plus closed-mesh, single-body and fits-the-bed checks |
+| **Design checks** | Real collision tests through every joint's travel, plus closed-mesh, single-body and fits-the-bed checks, and proof that a screwdriver (or soldering iron) can reach every fastener you declare |
+| **Fasteners** | A library of correct holes for screws, heat-set threaded inserts, nut traps and magnets (M2 to M6). The hardware to buy is counted from the model |
 | **Print prep** | Bed-ready STLs with the best orientation picked, and a report |
 | **Print plates** | Every piece, quantities included, packed onto as few plates as possible: one folder per print job, grouped by filament, with a drawing |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
 | **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
 | **Parts sheet** | A printable page: what to print (with pictures, quantities, filament), what to buy, filament weights, assembly steps |
 | **Template updates** | A model made from the template months ago can pull in the newer tools and skills with one command. Files you changed are never overwritten; your model is never touched |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `plates`, `filaments`, `artwork`, `parts-sheet`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
-| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `parts-sheet`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, fasteners, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
 
@@ -82,7 +83,7 @@ Not everything moves. The template handles each case without the others getting 
 
 | | Example | What it adds |
 |---|---|---|
-| **Static** | [examples/bracket](examples/bracket) | parts only |
+| **Static** | [examples/bracket](examples/bracket), [examples/enclosure](examples/enclosure) (a lid screwed into heat-set inserts) | parts only |
 | **Moving** | [model/](model) (the hinged box) | joints, sliders, animations |
 | **Software-driven** | [examples/waver](examples/waver) | `control/` code, actuators, inputs, lights, a simulator |
 
@@ -104,6 +105,7 @@ model/studio.json      the manifest: parts, colours, joints, explode vectors, ac
 model/spec.scad        every dimension, named
 model/parts.scad       one module per part, selected with -D part="name"
 model/art.scad, art/   text and SVG artwork on faces; SVG and font files
+model/fasteners.scad   holes for screws, heat-set inserts, nuts and magnets
 control/               control software (only for software-driven models)
 docs/SPEC.md           the design brief        docs/STATUS.md   the design log
 studio/                the tools (Python, standard library; checks and print prep use trimesh + manifold3d)
@@ -159,7 +161,7 @@ is left alone and listed for merging by hand. `model/`, `control/` and your docs
 
 ## Roadmap
 
-Hidden part-ID marks, tool-access checks, and a fasteners library (heat-set inserts, screws, nut traps).
+Hidden part-ID marks.
 
 ## License
 

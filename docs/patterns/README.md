@@ -11,6 +11,10 @@ Motion (no code needed):
 - [pan-tilt.md](pan-tilt.md) — one joint carried by another
 - [servo-linkage.md](servo-linkage.md) — horn, pushrod and lever: motion a fixed ratio can't describe
 
+Joining parts:
+
+- [fasteners.md](fasteners.md) — screws, heat-set threaded inserts, nut traps, magnets: hole sizes, design rules, hardware list, tool access
+
 Surface and printing:
 
 - [text-and-svg.md](text-and-svg.md) — names, labels, logos and icons: raised, engraved or inlaid; fonts; what SVG import really does
@@ -25,5 +29,5 @@ Control software:
 - [hardware-driver.md](hardware-driver.md) — running the same code on a Raspberry Pi with real servos
 - [porting-firmware.md](porting-firmware.md) — when the target is an Arduino or other microcontroller
 
-Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static),
+Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts),
 `examples/waver/` (servo, button, light, two behaviours).

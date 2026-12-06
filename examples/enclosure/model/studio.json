@@ -1,0 +1,20 @@
+{
+  "name": "enclosure",
+  "description": "Example of fasteners: a lid held by four screws into heat-set inserts, with a hardware list and tool-access checks.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "tray", "label": "Tray", "color": "#8fa3b8", "explode": [0, 0, 0]},
+    {"name": "lid", "label": "Lid", "color": "#e0a23a", "parent": "tray", "explode": [0, 0, 30]}
+  ],
+  "hardware": "$hardware",
+  "access": [
+    {"name": "fitting the inserts", "at": "$insert_pos", "from": [0, 0, 1], "tool_d": 8, "tool_len": 60, "without": ["lid"]},
+    {"name": "lid screws", "at": "$screw_pos", "from": [0, 0, 1], "tool_d": 6, "tool_len": 80}
+  ],
+  "steps": [
+    {"title": "Fit the inserts", "text": "Press a heat-set insert into each corner post with a soldering iron, until it sits flush.", "parts": ["tray"]},
+    {"title": "Screw the lid on", "text": "Set the lid on the tray and drive the four countersunk screws into the inserts.", "parts": ["lid"]}
+  ]
+}

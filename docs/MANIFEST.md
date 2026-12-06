@@ -23,7 +23,8 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `animations` | `[{"name", "loop", "keys": [{"t": seconds, "<joint>": value, ...}]}]` |
 | `steps` | Assembly steps: `[{"title", "text", "parts": [names]}]` |
 | `filaments` | The spools: `{id: {"label", "material", "color", "slot", ...}}` (below) |
-| `hardware` | Things to buy that are not modelled: `[{"item": "M3 x 8 screw", "qty": 4, "for": "lid to base", "note": ""}]`. For the parts sheet |
+| `hardware` | Things to buy that are not modelled: `[{"item": "M3 x 8 screw", "qty": 4, "for": "lid to base", "note": ""}]`, or `"$name"` for a list the model prints as `[[item, qty, for, note], ...]`. For the parts sheet |
+| `access` | Spots a tool must reach, checked by `studio.check`: `[{"name", "at": point, points or "$name", "from": [x, y, z] the way the tool comes from, "tool_d": 6, "tool_len": 80, "without": [parts not yet fitted], "pose": {joint: value}, "part": part the spots ride on}]` |
 | `allow_overlap` | Pairs of parts meant to interfere: `[["a", "b"]]` |
 | `check` | `{"overlap_mm3": 0.5}` collision threshold |
 | `actuators`, `inputs`, `indicators`, `control` | Control software (below) |

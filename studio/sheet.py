@@ -30,6 +30,18 @@ def _printed(p):
     return p.get("kind") != "bought" and p.get("print") is not False
 
 
+def hardware(m):
+    """The manifest's hardware list as [{item, qty, for, note}]. Rows printed by the model are [item, qty, for, note]."""
+    out = []
+    for h in m.get("hardware", []):
+        if isinstance(h, (list, tuple)):
+            h = dict(zip(("item", "qty", "for", "note"), h))
+        if not isinstance(h, dict) or not h.get("item"):
+            raise ValueError(f'hardware: each row needs an item, as {{"item": ..., "qty": ...}} or [item, qty, for, note]: {h!r}')
+        out.append({"item": str(h["item"]), "qty": int(h.get("qty", 1)), "for": h.get("for", ""), "note": h.get("note", "")})
+    return out
+
+
 def collect(pr):
     """The sheet as data. Needs an export (out/view/)."""
     try:
@@ -68,7 +80,7 @@ def collect(pr):
             u["solid_weight_g"] = round(u["solid_weight_g"] + row["solid_weight_g"] * qty, 1)
             u["parts"].append(n)
     return {"name": m.get("name", ""), "description": m.get("description", ""),
-            "printed": printed, "bought": list(bought.values()), "hardware": m.get("hardware", []), "reference": reference,
+            "printed": printed, "bought": list(bought.values()), "hardware": hardware(m), "reference": reference,
             "filaments": list(usage.values()), "steps": m.get("steps", []),
             "labels": {p["name"]: p.get("label") or p["name"] for p in m["parts"]}}
 

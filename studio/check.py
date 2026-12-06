@@ -10,7 +10,11 @@ to press together go in the manifest as "allow_overlap": [["a", "b"], ...].
 
 Printability, for every part not marked "kind": "bought": the mesh is closed, is one body, and fits the bed.
 
-What this does NOT prove: wall thickness, holes that stop short, tool access, or whether a captive part can
+Tool access, for every spot in the manifest's "access" list: a straight tool reaches it without passing through
+a part. {"name", "at": point(s), "from": direction the tool comes from, "tool_d": 6, "tool_len": 80,
+"without": [parts not fitted yet], "pose": {joint: value}, "part": the part the spots ride on}.
+
+What this does NOT prove: wall thickness, holes that stop short, access to fasteners nobody declared, or whether a captive part can
 actually be put in. Look at those with a cut view (viewer) or renders when a part's shape changes.
 """
 import itertools
@@ -106,6 +110,46 @@ def poses(m, root):
     return out, notes
 
 
+def access(np, trimesh, manifold3d, m, solids):
+    """Tool access: for each spot in the manifest's "access" list, a straight tool (a cylinder tool_d wide and
+    tool_len long, coming from the "from" direction) must reach the spot without passing through any part.
+    Returns (rows for the report, problems)."""
+    jdefs = m.get("joints", {})
+    rest = {k: d.get("rest", d["min"]) for k, d in jdefs.items()}
+    rows, problems = [], []
+    for a in m.get("access", []):
+        pts = a["at"]
+        if pts and not isinstance(pts[0], (list, tuple)):
+            pts = [pts]
+        d = np.array(a["from"], float)
+        d /= np.linalg.norm(d)
+        tool_d, length, start = a.get("tool_d", 6), a.get("tool_len", 80), a.get("start", 0.3)
+        joints = {**rest, **a.get("pose", {})}
+        for c in m.get("coupled", []):
+            joints[c["joint"]] = joints[c["from"]] * c.get("ratio", 1) + c.get("offset", 0)
+        mats = world_matrices(np, m, joints)
+        posed = {n: solids[n].transform(mats[n][:3, :]) for n in solids if n not in a.get("without", [])}
+        carrier = mats[a["part"]] if a.get("part") else np.eye(4)
+        turn = trimesh.geometry.align_vectors([0, 0, 1], d)
+        blocked = 0
+        for i, p in enumerate(pts, 1):
+            place = carrier @ trimesh.transformations.translation_matrix(p) @ turn @ trimesh.transformations.translation_matrix([0, 0, start])
+            tool = manifold3d.Manifold.cylinder(length, tool_d / 2, tool_d / 2, 48).transform(place[:3, :])
+            hits = []
+            for n, s in posed.items():
+                cut = tool ^ s
+                if cut.volume() > 0.5:
+                    near = cut.transform(np.linalg.inv(place)[:3, :]).bounding_box()[2] + start       # how far out the tool first meets it
+                    hits.append((n, round(float(near), 1)))
+            if hits:
+                blocked += 1
+                problems.append(f"access {a['name']!r}, spot {i} at {[round(float(v), 1) for v in p]}: a {tool_d:g} mm tool is blocked by "
+                                + ", ".join(f"{n} ({near:g} mm out)" for n, near in sorted(hits, key=lambda h: h[1])))
+            rows.append({"name": a["name"], "spot": i, "at": list(p), "blocked_by": [{"part": n, "from_mm": near} for n, near in hits]})
+        rows.append({"name": a["name"], "summary": f"{len(pts) - blocked} of {len(pts)} spot(s) clear for a {tool_d:g} mm tool, {length:g} mm long"})
+    return rows, problems
+
+
 def check(pr, log=print):
     np, trimesh, manifold3d = _libs()
     m = pr.resolved()
@@ -158,12 +202,17 @@ def check(pr, log=print):
         else:
             problems.append(f"{a} and {b} overlap by {v:.1f} mm^3 at {label}")
         report["collisions"].append({"a": a, "b": b, "mm3": round(v, 2), "pose": label, "flexible": bool(soft)})
-    report.update(poses_checked=len(all_poses), notes=notes, problems=problems)
+    reach, blocked = access(np, trimesh, manifold3d, m, solids)
+    problems += blocked
+    report.update(poses_checked=len(all_poses), access=[r for r in reach if "spot" in r], notes=notes, problems=problems)
     (pr.out / "check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     for n, row in report["parts"].items():
         log(f"  {n}: {row['size_mm']} mm, {row['volume_cm3']} cm^3" + ("" if "bodies" not in row else
             f", {'closed' if row['watertight'] else 'OPEN'}, {row['bodies']} {'body' if row['bodies'] == 1 else 'bodies'}"))
     log(f"  {len(all_poses)} pose(s) checked for collisions")
+    for r in reach:
+        if "summary" in r:
+            log(f"  tool access, {r['name']}: {r['summary']}")
     for n in notes:
         log(f"  note: {n}")
     return problems
