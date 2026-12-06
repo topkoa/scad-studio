@@ -113,6 +113,15 @@ const $ = id => document.getElementById(id);
 const view = $("view"), statusEl = $("status"), banner = $("banner");
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+// A coupled joint's value from the joint it follows: a ratio, or a table of [x, y] points read off with straight lines between.
+const follow = (c, x) => {
+  const t = c.table;
+  if (!t) return x * (c.ratio ?? 1) + (c.offset ?? 0);
+  if (c.period) x = t[0][0] + ((((x - t[0][0]) % c.period) + c.period) % c.period);
+  if (x <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]);
+  return t[t.length - 1][1];
+};
 const showError = t => { banner.style.display = t ? "block" : "none"; banner.textContent = t || ""; };
 
 // ---------- scene (Z up, front of the model is -Y, like OpenSCAD) ----------
@@ -398,7 +407,7 @@ function jointValues() {
   }
   if (!sim) {
     if (derive) try { Object.assign(J, derive({ ...J }, M) || {}); } catch (e) { showError("model/kinematics.js derive(): " + e.message); derive = null; }
-    for (const c of M.coupled || []) J[c.joint] = J[c.from] * (c.ratio ?? 1) + (c.offset ?? 0);
+    for (const c of M.coupled || []) J[c.joint] = follow(c, J[c.from]);
   }
   for (const [id, u] of Object.entries(jointUI)) if (id in J) { if (document.activeElement !== u.s) u.s.value = J[id]; u.v.textContent = J[id].toFixed(1) + u.unit; }
   return J;

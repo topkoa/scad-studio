@@ -1,0 +1,41 @@
+{
+  "name": "gears",
+  "description": "Example of gears: a pinion driving a gear and a rack, and a worm driving a wheel. The checks prove the teeth mesh through the travel.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "plate", "label": "Plate", "color": "#c9ced6", "explode": [0, 0, -20], "print": {"up": [0, 0, 1]}},
+    {"name": "pinion", "label": "Pinion", "color": "#d86e6e", "parent": "plate", "explode": [0, 0, 20], "print": {"up": [0, 0, 1]},
+     "joint": {"id": "crank", "type": "revolute", "origin": "$pinion_axle", "axis": [0, 0, 1]}},
+    {"name": "gear", "label": "Gear", "color": "#6ea8d8", "parent": "plate", "explode": [0, 0, 20], "print": {"up": [0, 0, 1]},
+     "joint": {"id": "gear_turn", "type": "revolute", "origin": "$gear_axle", "axis": [0, 0, 1]}},
+    {"name": "rack", "label": "Rack", "color": "#d8b26e", "parent": "plate", "explode": [0, -20, 10], "print": {"up": [0, 0, 1]},
+     "joint": {"id": "rack_slide", "type": "prismatic", "axis": [1, 0, 0]}},
+    {"name": "worm", "label": "Worm", "color": "#7fb685", "parent": "plate", "explode": [0, -20, 20], "print": {"up": [1, 0, 0]},
+     "note": "print standing on end: lying down, the thread needs supports",
+     "joint": {"id": "worm_turn", "type": "revolute", "origin": "$worm_axis", "axis": [1, 0, 0]}},
+    {"name": "wheel", "label": "Worm wheel", "color": "#b58fd0", "parent": "plate", "explode": [0, 0, 30], "print": {"up": [0, 0, 1]},
+     "joint": {"id": "wheel_turn", "type": "revolute", "origin": "$wheel_axle", "axis": [0, 0, 1]}}
+  ],
+  "joints": {
+    "crank":      {"label": "Turn the pinion", "min": -100, "max": 100, "rest": 0, "unit": "deg", "check_steps": 40},
+    "gear_turn":  {"min": -100, "max": 100, "rest": 0, "unit": "deg"},
+    "rack_slide": {"min": -40, "max": 40, "rest": 0, "unit": "mm"},
+    "worm_turn":  {"label": "Turn the worm", "min": 0, "max": 720, "rest": 0, "unit": "deg", "check_steps": 40},
+    "wheel_turn": {"min": -360, "max": 360, "rest": 0, "unit": "deg"}
+  },
+  "coupled": [
+    {"joint": "gear_turn", "from": "crank", "ratio": "$gear_ratio"},
+    {"joint": "rack_slide", "from": "crank", "ratio": "$rack_ratio"},
+    {"joint": "wheel_turn", "from": "worm_turn", "ratio": "$worm_ratio"}
+  ],
+  "animations": [
+    {"name": "Run", "loop": true,
+     "keys": [{"t": 0, "crank": -100, "worm_turn": 0}, {"t": 3, "crank": 100, "worm_turn": 720}, {"t": 6, "crank": -100, "worm_turn": 0}]}
+  ],
+  "steps": [
+    {"title": "Gears onto their posts", "text": "Pinion, gear and worm wheel drop onto the posts. They should spin freely: if a bore is tight, raise bore_fit.", "parts": ["plate", "pinion", "gear", "wheel"]},
+    {"title": "Rack and worm", "text": "Slide the rack in between the fence and the pinion. Drop the worm's plain ends into the two cradles.", "parts": ["rack", "worm"]}
+  ]
+}

@@ -46,6 +46,22 @@ class Project:
         return self.root / ((part or {}).get("source") or m.get("source", "model/parts.scad"))
 
 
+def follow(c, x):
+    """The value of a coupled joint when the joint it follows is at x: x * ratio + offset, or, with a "table" of
+    [x, y] points, the y read off it (straight lines between points, held flat past the ends; "period" wraps x)."""
+    table = c.get("table")
+    if not table:
+        return x * c.get("ratio", 1) + c.get("offset", 0)
+    if c.get("period"):
+        x = table[0][0] + (x - table[0][0]) % c["period"]
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
 def _need(cond, msg):
     if not cond:
         raise ManifestError("model/studio.json: " + msg)
@@ -75,6 +91,9 @@ def validate(m):
         _need(NAME.match(jid), f"joint id {jid!r} must be lower_snake_case (it is also an OpenSCAD variable)")
         _need(isinstance(j, dict) and _num(j.get("min")) and _num(j.get("max")) and _num(j.get("rest", 0)),
               f'joint {jid}: needs "min" and "max" as numbers (or "$name" values the model prints)')
+        steps = j.get("check_steps", 2)
+        _need(isinstance(steps, int) and not isinstance(steps, bool) and 2 <= steps <= 1000,
+              f'joint {jid}: "check_steps" must be a whole number from 2 to 1000 (positions studio.check tries through the travel)')
         if not any(isinstance(j.get(k), str) for k in ("min", "max", "rest")):      # "$name" limits are checked once the model has filled them in
             _need(j["min"] <= j["max"], f"joint {jid}: needs numeric min <= max")
             _need(j["min"] <= j.get("rest", j["min"]) <= j["max"], f"joint {jid}: rest must lie within min..max")
@@ -102,6 +121,15 @@ def validate(m):
             q = parts[names.index(q["parent"])]
     for c in m.get("coupled", []):
         _need(c.get("joint") in joints and c.get("from") in joints, f"coupled: unknown joint in {c!r}")
+        table = c.get("table")
+        if isinstance(table, list):
+            ok = len(table) >= 2 and all(isinstance(r, list) and len(r) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in r) for r in table)
+            _need(ok and all(a[0] < b[0] for a, b in zip(table, table[1:])),
+                  f'coupled {c["joint"]}: "table" must be [[x, y], ...] with at least two points and x rising')
+        else:
+            _need(table is None or (isinstance(table, str) and table.startswith("$")),
+                  f'coupled {c["joint"]}: "table" must be a list of [x, y] points, or "$name" for one the model prints')
+        _need("period" not in c or (_num(c["period"]) and (isinstance(c["period"], str) or c["period"] > 0)), f'coupled {c["joint"]}: "period" must be a positive number')
     for a in m.get("actuators", []):
         _need(NAME.match(str(a.get("id"))), f"actuator id {a.get('id')!r} must be lower_snake_case")
         r = a.get("range")

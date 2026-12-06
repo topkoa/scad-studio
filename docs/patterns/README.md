@@ -9,7 +9,9 @@ Motion (no code needed):
 - [living-hinge.md](living-hinge.md) — a thin strip that bends: parts printed flat in one piece and folded
 - [springs.md](springs.md) — a flat spring, a snap hook: how far plastic may bend, and a joint whose travel comes from that
 - [slider.md](slider.md) — anything that slides in a straight line: drawers, latches, pistons
-- [gears.md](gears.md) — joints that follow another at a fixed ratio: gears, belts, mirrored pairs
+- [gears.md](gears.md) — spur gears, rack and pinion, worm and wheel: spacing, phase, ratios, proving the mesh; other fixed-ratio followers
+- [wheels.md](wheels.md) — wheels with a soft tyre, shafts and the holes that grip them, universal joints, a follower by table
+- [tracks.md](tracks.md) — tank treads: hinged links round two sprockets, printed one link many times
 - [pan-tilt.md](pan-tilt.md) — one joint carried by another
 - [servo-linkage.md](servo-linkage.md) — horn, pushrod and lever: motion a fixed ratio can't describe
 
@@ -39,5 +41,5 @@ Control software:
 - [first-power-up.md](first-power-up.md) — the checklist before power, calibrating limits on the bench, starting at boot
 - [porting-firmware.md](porting-firmware.md) — when the target is an Arduino or other microcontroller
 
-Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts), `examples/controlbox/` (boards, cables, insertion), `examples/fit-test/` (clearance gauge), `examples/jar/` (printed threads), `examples/clamshell/` (living hinge), `examples/pushbutton/` (flat spring), `examples/lightpad/` (printed wiring),
+Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts), `examples/controlbox/` (boards, cables, insertion), `examples/fit-test/` (clearance gauge), `examples/jar/` (printed threads), `examples/clamshell/` (living hinge), `examples/pushbutton/` (flat spring), `examples/gears/` (gears, rack, worm), `examples/wheel/` (rim, TPU tyre, D axle), `examples/ujoint/` (universal joint), `examples/track/` (tank track), `examples/lightpad/` (printed wiring),
 `examples/waver/` (servo, button, light, two behaviours).

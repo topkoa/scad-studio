@@ -72,6 +72,8 @@ That shows the example (a box with a hinged lid).
 | **Imported meshes** | Build on a downloaded STL or a scan: repaired, scaled, its source and licence on record, and a check that hollowing it did not break through the skin |
 | **Fasteners** | A library of correct holes for screws, heat-set threaded inserts, nut traps and magnets (M2 to M6). The hardware to buy is counted from the model |
 | **Flexures** | Living hinges: parts printed flat in one piece and folded on a thin strip; the viewer folds it, and the checks prove the gap is wide enough to close. Flat springs and snap hooks: the model works out how far the plastic may bend, stops the build when it is asked for more, and gives the joint its travel |
+| **Gears** | Involute spur gears, a rack for a pinion, a worm and its wheel, with helpers for spacing, tooth phase and ratios. The collision check runs the teeth through their travel: a tooth on a tooth or a follower turning the wrong way fails before printing |
+| **Wheels and shafts** | Wheels whose tyre is its own part in a flexible filament, fused to the rim or stretched on; shafts and the holes that grip them (round, D, double-D, hex); universal joints, whose parts follow the driving shaft by tables the model works out; tank tracks of hinged links round sprockets, one link printed many times |
 | **Printed threads** | Screw caps, threaded necks, big bolts and nuts: a rod and its matching hole with the clearance you choose, and the collision check proves they mesh. A screw joint unscrews them in the viewer |
 | **Print prep** | Bed-ready STLs with the best orientation picked, a report, and a list of parts that need particular print settings |
 | **Print progress** | Remembers what you printed and tells you which parts a later design change means printing again |
@@ -88,7 +90,7 @@ That shows the example (a box with a hinged lid).
 | **Add-on kit** | Hand out a reference mesh, keep-out space and attachment points so others can design parts that fit, and check what they send back |
 | **Design review** | A written routine for a hard second look before a long print: every check that applies, then what checks cannot see |
 | **Template updates** | A model made from the template months ago can pull in the newer tools and skills with one command. Files you changed are never overwritten; your model is never touched |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `limits`, `logic`, `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`, `filaments`, `artwork`, `fasteners`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`, `parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `limits`, `logic`, `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`, `filaments`, `artwork`, `fasteners`, `gears`, `drivetrain`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`, `parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
 | **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, fasteners, electronics bay, imported mesh, printed circuits, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, first power-up, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
@@ -107,6 +109,10 @@ Measure between two clicks, with the numbers sent to Claude along with your note
 | Printed threads, unscrewed by a screw joint | A living hinge folding |
 | ![A button pressed into its frame against a zigzag spring](docs/img/pushbutton.gif) | ![Two plates: small pieces inside a ring and in the crook of an L](docs/img/plates-nested.svg) |
 | A button on a printed spring: its travel is what the plastic can take | Packing by outline (a test model, not one of the examples) |
+| ![A pinion turning a gear and sliding a rack, beside a worm and its wheel](docs/img/gears.gif) | ![Two shafts out of line, joined by yokes and a cross, turning together](docs/img/ujoint.gif) |
+| Gears: the collision check runs the teeth through their travel | A universal joint: the cross and second yoke follow by table |
+| ![A wheel with a black treaded tyre on a yellow rim, turning](docs/img/wheel.gif) | ![A track of hinged links running round two sprockets](docs/img/track.gif) |
+| A rim with a TPU tyre, its own part and filament | A tank track: one link, printed 26 times |
 
 ## Three kinds of model
 
@@ -115,7 +121,7 @@ Not everything moves. The template handles each case without the others getting 
 | | Example | What it adds |
 |---|---|---|
 | **Static** | [examples/bracket](examples/bracket), [examples/enclosure](examples/enclosure) (a lid screwed into heat-set inserts), [examples/controlbox](examples/controlbox) (boards on standoffs and in card guides, cable routes), [examples/fit-test](examples/fit-test) (a clearance gauge), [examples/jar](examples/jar) (a pot and screw cap: printed threads), [examples/lightpad](examples/lightpad) and [examples/coupons](examples/coupons) (conductive filament) | parts only |
-| **Moving** | [model/](model) (the hinged box), [examples/clamshell](examples/clamshell) (two trays on a living hinge, printed flat, folded shut), [examples/pushbutton](examples/pushbutton) (a button on a printed spring, in one piece) | joints, sliders, animations |
+| **Moving** | [model/](model) (the hinged box), [examples/clamshell](examples/clamshell) (two trays on a living hinge, printed flat, folded shut), [examples/pushbutton](examples/pushbutton) (a button on a printed spring, in one piece), [examples/gears](examples/gears) (pinion, gear and rack; worm and wheel), [examples/wheel](examples/wheel) (a rim with a TPU tyre on a D axle), [examples/ujoint](examples/ujoint) (a universal joint), [examples/track](examples/track) (a tank track) | joints, sliders, animations |
 | **Software-driven** | [examples/waver](examples/waver) | `control/` code, actuators, inputs, lights, a simulator |
 
 ```
@@ -140,6 +146,8 @@ model/fasteners.scad   holes for screws, heat-set inserts, nuts and magnets
 model/electrics.scad   conductive traces, touch pads, terminals, pin headers
 model/mounts.scad      board standoffs, rails, card guides, snap latches, tie anchors
 model/threads.scad     printed screw threads: a threaded rod or neck and the matching hole
+model/gears.scad       spur gears, rack and pinion, worm and wheel
+model/drive.scad       shafts, wheels with a separate tyre, universal joints, tracks
 model/flexures.scad    living hinge, flat spring, and the sums for how far a printed arm may bend
 model/mesh/            meshes from elsewhere, with where each came from and its licence
 control/               control software (only for software-driven models)

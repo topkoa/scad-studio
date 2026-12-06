@@ -1,0 +1,34 @@
+{
+  "name": "wheel",
+  "description": "Example of a wheel with a soft tyre: a rim on a D-shaped axle, the tyre a part of its own in flexible filament, printed fused to the rim.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "filaments": {
+    "grey":   {"label": "Grey PETG", "material": "PETG", "color": "#c9ced6", "slot": 1},
+    "yellow": {"label": "Yellow PETG", "material": "PETG", "color": "#e8c468", "slot": 2},
+    "rubber": {"label": "Black TPU 95A", "material": "TPU", "color": "#2b2b2e", "slot": 3,
+               "notes": "the tyre. Prints fused to the rim on a multi-filament printer; PETG and TPU hold to each other, PLA and TPU less well"}
+  },
+  "parts": [
+    {"name": "stand", "label": "Stand", "filament": "grey", "explode": [-20, 0, 0], "print": {"up": [0, 0, 1]}},
+    {"name": "axle", "label": "Axle", "filament": "grey", "parent": "stand", "explode": [-45, 0, 0], "print": {"up": [1, 0, 0]},
+     "note": "print standing on its head",
+     "joint": {"id": "spin", "type": "revolute", "origin": "$axle_line", "axis": [1, 0, 0]}},
+    {"name": "rim", "label": "Rim", "filament": "yellow", "parent": "axle", "explode": [25, 0, 0], "print": {"up": [1, 0, 0]}},
+    {"name": "tyre", "label": "Tyre", "filament": "rubber", "parent": "rim", "print_with": "rim", "explode": [25, 0, 0]}
+  ],
+  "joints": {
+    "spin": {"label": "Turn the wheel", "min": 0, "max": 360, "rest": 0, "unit": "deg"}
+  },
+  "animations": [
+    {"name": "Roll", "loop": true, "keys": [{"t": 0, "spin": 0}, {"t": 3, "spin": 360}]}
+  ],
+  "insertion": [
+    {"name": "axle through the stand", "parts": ["axle"], "dir": [-1, 0, 0], "distance": "$axle_travel", "step": 1}
+  ],
+  "steps": [
+    {"title": "Axle through the stand", "text": "Push the axle through the stand from the inside until its head stops. It should spin freely.", "parts": ["stand", "axle"]},
+    {"title": "Wheel onto the axle", "text": "Line the flat in the wheel's hole up with the flat on the axle and push the wheel on.", "parts": ["rim", "tyre"]}
+  ]
+}

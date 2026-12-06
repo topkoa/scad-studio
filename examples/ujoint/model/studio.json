@@ -1,0 +1,37 @@
+{
+  "name": "ujoint",
+  "description": "Example of a universal joint: two shafts 25 degrees out of line, turning together. The cross and the second yoke follow the first by tables the model works out.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "filaments": {
+    "tough": {"label": "PETG", "material": "PETG", "color": "#c9ced6",
+              "notes": "the yokes' ears are sprung over the cross's pins: PETG or nylon. PLA ears snap"}
+  },
+  "parts": [
+    {"name": "frame", "label": "Frame", "filament": "tough", "explode": [0, 0, -25], "print": {"up": [0, 0, 1]}},
+    {"name": "yoke_in", "label": "Yoke, driving", "filament": "tough", "color": "#d86e6e", "parent": "frame", "explode": [-30, 0, 0], "print": {"up": [1, 0, 0]},
+     "note": "print standing on its shaft end is not stable: print ears up, shaft down, with a brim",
+     "joint": {"id": "spin", "type": "revolute", "origin": "$centre", "axis": [1, 0, 0]}},
+    {"name": "cross", "label": "Cross", "filament": "tough", "color": "#33363b", "parent": "yoke_in", "explode": [0, 0, 30], "print": {"up": [1, 0, 0]},
+     "joint": {"id": "cross_tilt", "type": "revolute", "origin": "$centre", "axis": [0, 1, 0]}},
+    {"name": "yoke_out", "label": "Yoke, driven", "filament": "tough", "color": "#6ea8d8", "parent": "cross", "explode": [30, 0, 0], "print": {"up": [-1, 0, 0]},
+     "joint": {"id": "out_tilt", "type": "revolute", "origin": "$centre", "axis": [0, 0, 1]}}
+  ],
+  "joints": {
+    "spin":       {"label": "Turn the shaft", "min": 0, "max": 360, "rest": 0, "unit": "deg", "check_steps": 36},
+    "cross_tilt": {"min": -40, "max": 40, "rest": 0, "unit": "deg"},
+    "out_tilt":   {"min": -40, "max": 40, "rest": 25, "unit": "deg"}
+  },
+  "coupled": [
+    {"joint": "cross_tilt", "from": "spin", "table": "$cross_table", "period": 360},
+    {"joint": "out_tilt", "from": "spin", "table": "$out_table", "period": 360}
+  ],
+  "animations": [
+    {"name": "Turn", "loop": true, "keys": [{"t": 0, "spin": 0}, {"t": 4, "spin": 360}]}
+  ],
+  "steps": [
+    {"title": "Shafts into the frame", "text": "Push each yoke's shaft through its bearing block from the middle.", "parts": ["frame", "yoke_in", "yoke_out"]},
+    {"title": "Spring the cross in", "text": "Spread the ears of one yoke over two opposite pins of the cross, then the other yoke over the other two.", "parts": ["cross"]}
+  ]
+}

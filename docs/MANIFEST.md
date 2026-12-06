@@ -18,8 +18,8 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `defines` | Extra OpenSCAD variables set on every run, e.g. `{"detail": 2}` |
 | `bed` | Printer bed `[x, y, z]` mm |
 | `parts` | List of parts (below). Required |
-| `joints` | `{id: {"min", "max", "rest", "label", "unit"}}`. Degrees for revolute and screw, mm for prismatic. `min`, `max` and `rest` may be `"$name"` (a travel the model works out, such as a spring's). `"driven": true` = set by `model/kinematics.js`, no slider |
-| `coupled` | `[{"joint", "from", "ratio", "offset"}]`: joint = from x ratio + offset |
+| `joints` | `{id: {"min", "max", "rest", "label", "unit"}}`. Degrees for revolute and screw, mm for prismatic. `min`, `max` and `rest` may be `"$name"` (a travel the model works out, such as a spring's). `"check_steps": 40` makes `studio.check` try that many positions through the travel as well as the ends and the middle: for gears, whose teeth can clash in between. `"driven": true` = set by `model/kinematics.js`, no slider |
+| `coupled` | `[{"joint", "from", "ratio", "offset"}]`: joint = from x ratio + offset. Or `{"joint", "from", "table": [[x, y], ...] or "$name", "period"}`: the joint is read off the table at the driver's value (straight lines between points, flat past the ends; `period` wraps the driver round). For followers that are not a fixed ratio: a universal joint, a cam, a linkage |
 | `kinematics` | `true` to load `model/kinematics.js` (`export function derive(joints, manifest)`) |
 | `animations` | `[{"name", "loop", "keys": [{"t": seconds, "<joint>": value, ...}]}]` |
 | `steps` | Assembly steps: `[{"title", "text", "parts": [names], "hardware": ["4 x M3 x 8 screw"], "tools": ["2 mm hex key"]}]`. `hardware` and `tools` are printed in the assembly guide |

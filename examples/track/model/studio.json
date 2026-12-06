@@ -1,0 +1,38 @@
+{
+  "name": "track",
+  "description": "Example of a tank track: 26 hinged links round two sprockets. One link is printed 26 times; the loop is drawn in place for reference.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "side", "label": "Side plate", "color": "#c9ced6", "explode": [0, 25, 0], "print": {"up": [0, -1, 0]}},
+    {"name": "sprocket_a", "label": "Sprocket, driving", "color": "#e8c468", "parent": "side", "explode": [0, -25, 0], "print": {"up": [0, 1, 0]},
+     "joint": {"id": "drive", "type": "revolute", "origin": "$axle_a", "axis": [0, -1, 0]}},
+    {"name": "sprocket_b", "label": "Sprocket, idler", "color": "#e8c468", "parent": "side", "explode": [0, -25, 0], "print": {"up": [0, 1, 0]},
+     "joint": {"id": "idle", "type": "revolute", "origin": "$axle_b", "axis": [0, -1, 0]}},
+    {"name": "track", "label": "Track (the loop, drawn in place)", "color": "#33363b", "parent": "side", "explode": [0, -50, 0],
+     "flexure": true, "print": false,
+     "note": "not a print: 25 of the 26 links where they sit. The viewer draws the track still while the sprockets turn"},
+    {"name": "link", "label": "Track link", "color": "#4a4e55", "parent": "side", "explode": [0, -50, 0],
+     "print": {"qty": "$links", "up": [0, 0, 1]},
+     "note": "print 26, ground side down. Join each to the next with a pin"}
+  ],
+  "joints": {
+    "drive": {"label": "Turn the sprocket", "min": 0, "max": 360, "rest": 0, "unit": "deg", "check_steps": 20},
+    "idle":  {"min": 0, "max": 360, "rest": 0, "unit": "deg"}
+  },
+  "coupled": [
+    {"joint": "idle", "from": "drive", "ratio": 1}
+  ],
+  "hardware": [
+    {"item": "1.75 mm filament, cut to 22 mm", "qty": 26, "for": "hinge pins of the track", "note": "any stiff filament; melt both ends over with a soldering iron"}
+  ],
+  "animations": [
+    {"name": "Run", "loop": true, "keys": [{"t": 0, "drive": 0}, {"t": 4, "drive": 360}]}
+  ],
+  "steps": [
+    {"title": "Join the links", "text": "Lay the links end to end, one knuckle between two, and push a pin through each joint. Leave the loop open.", "parts": ["link"]},
+    {"title": "Sprockets onto the posts", "text": "Both sprockets drop onto the side plate's posts and should spin freely.", "parts": ["side", "sprocket_a", "sprocket_b"]},
+    {"title": "Close the loop", "text": "Wrap the track round both sprockets, teeth in the windows, and pin the last joint.", "parts": ["track"]}
+  ]
+}

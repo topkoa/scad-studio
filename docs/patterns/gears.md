@@ -1,38 +1,82 @@
-# Gears and other fixed-ratio followers (coupled joints)
+# Gears: spur gears, rack and pinion, worm and wheel
 
-**Use for** a joint whose value is always another joint's times a constant: meshed gears, belt and pulleys,
-a rack on a pinion, two doors that open together, a mirrored left/right pair.
+**Use for** turning one thing with another at a fixed ratio through teeth: a reduction, a crank that moves a
+slide, a worm that holds its place. Library: `model/gears.scad`. Working example: `examples/gears`.
+(For followers without teeth, a belt, two doors that open together, a mirrored pair, see the end.)
+
+**Don't use for** loads that matter, speed, or precision: printed teeth are rough and wear. Buy metal or
+moulded gears and model them as bought parts.
+
+## Shape
+
+```openscad
+use <gears.scad>
+gear_spur(m = 1.5, teeth = 20, h = 6, bore = 5.6, turn = 0);       // axis Z, on Z = 0; a tooth along +X at turn 0
+gear_rack(m = 1.5, teeth = 14, h = 6, back = 4);                   // along X, teeth toward +Y, a gap at X = 0
+gear_worm(m = 1.5, d = 12, length = 24, ends = [9, 5]);            // along X, centred; plain ends for bearings
+gear_worm_wheel(m = 1.5, teeth = 20, h = 6, worm_d = 12, bore = 5.6);   // axis Z, its middle on Z = 0
+```
+
+| | |
+|---|---|
+| Module `m` | pitch diameter / teeth. Gears mesh only with the same module. 1 to 2 for a 0.4 mm nozzle |
+| Teeth | 12 or more. Fewer: real gears are undercut there and this drawing is not, so tips dig into roots. `pressure = 25` on both gets down to about 9 |
+| Axle to axle | `gear_centres(m, teeth_a, teeth_b)`: half the sum of the pitch diameters, plus 0.15 |
+| Pinion to rack | `rack_offset(m, teeth)` from the axle to the rack's pitch line (its Y = 0) |
+| Wheel to worm | `worm_centres(m, teeth, worm_d)` |
+| Phase | one gear `turn = gear_tooth_turn(teeth, toward)`, its mate `gear_gap_turn(teeth, toward)`; `toward` is the direction to the other, in degrees from +X |
+| `slack` | each tooth is thinned by this (0.15; 0.3 on a worm wheel). Raise it if printed gears bind |
+| Worm `d` | its pitch diameter. Bigger is stronger and slopes less. At least `2.5 m + 4` |
+| Worm `starts` | 2 or more: faster, and the wheel may then be able to turn the worm |
 
 ## Manifest
 
+A joint per gear, followers coupled to the driver, ratios printed by the model:
+
 ```json
 "parts": [
-  {"name": "gear_a", "parent": "frame", "joint": {"id": "turn_a", "type": "revolute", "origin": "$axle_a", "axis": [0, 1, 0]}},
-  {"name": "gear_b", "parent": "frame", "joint": {"id": "turn_b", "type": "revolute", "origin": "$axle_b", "axis": [0, 1, 0]}}
+  {"name": "pinion", "parent": "plate", "joint": {"id": "crank", "type": "revolute", "origin": "$pinion_axle", "axis": [0, 0, 1]}},
+  {"name": "gear",   "parent": "plate", "joint": {"id": "gear_turn", "type": "revolute", "origin": "$gear_axle", "axis": [0, 0, 1]}},
+  {"name": "rack",   "parent": "plate", "joint": {"id": "rack_slide", "type": "prismatic", "axis": [1, 0, 0]}}
 ],
-"joints": {"turn_a": {"min": 0, "max": 360, "rest": 0, "unit": "deg"},
-           "turn_b": {"min": -720, "max": 720, "rest": 0, "unit": "deg"}},
-"coupled": [{"joint": "turn_b", "from": "turn_a", "ratio": -2, "offset": 0}]
+"joints": {"crank": {"min": -100, "max": 100, "rest": 0, "unit": "deg", "check_steps": 40},
+           "gear_turn": {"min": -100, "max": 100, "rest": 0}, "rack_slide": {"min": -40, "max": 40, "rest": 0, "unit": "mm"}},
+"coupled": [{"joint": "gear_turn", "from": "crank", "ratio": "$gear_ratio"},
+            {"joint": "rack_slide", "from": "crank", "ratio": "$rack_ratio"}]
 ```
 
-`turn_b` gets no slider; it is `turn_a * ratio + offset`.
+| Pair | Ratio (follower per unit of driver) |
+|---|---|
+| Two gears | `gear_ratio(teeth_from, teeth_to)` = -from / to: they turn opposite ways |
+| Rack on a pinion | `rack_ratio(m, teeth)` mm per degree |
+| Wheel on a worm | `worm_ratio(teeth, starts)` = -starts / teeth |
+| Belt or chain | +teeth_a / teeth_b, typed in |
+| Mirrored pair, two doors | -1, or 1 with mirrored axes |
 
-- Meshed gears: `ratio = -teeth_a / teeth_b` (they turn opposite ways).
-- Belt or chain: `ratio = +teeth_a / teeth_b`.
-- Rack and pinion (rack is prismatic, mm): `ratio = pi * pitch_diameter / 360` mm per degree.
-- Mirrored pair: `ratio = -1`, or `1` with mirrored axes.
+A coupled joint gets no slider; it is `driver x ratio + offset`.
 
-In OpenSCAD's assembly preview, compute the follower the same way: `turn_b = turn_a * -2;` won't work as a
-`-D` override target, so write the pose as `rotate([0, turn_a * ratio_ab, 0])` using a `ratio_ab` variable
-from `spec.scad`.
+## Proving the mesh
 
-## Getting it right
+`"check_steps": 40` on the driving joint makes `studio.check` try 40 positions through its travel on top of
+the ends and the middle. With real tooth shapes that is a proof: a tooth meeting a tooth, a ratio with the
+wrong sign, axles too close or a rack a quarter tooth out all show up as an overlap, with where and at which
+position. Without `check_steps`, a wheel turning the wrong way can pass.
 
-- **Tooth phase.** Teeth must sit in gaps at rest. Use `offset` (half a tooth = `180 / teeth_b` degrees) or
-  rotate one gear's geometry.
-- **Centre distance** = (pitch_d_a + pitch_d_b) / 2, plus about 0.1-0.2 mm for printed gears.
-- **The checker and teeth.** `studio.check` samples min / middle / max only, so it won't prove meshing
-  through a whole turn; tooth tips touching at one sample is normal. For gear pairs, list them in
-  `allow_overlap` and judge the mesh by eye in the viewer's animation.
-- There is no gear generator in the template. Simple spur gears: write an involute module, or use a library
-  such as BOSL2 (`include <BOSL2/std.scad>` and `include <BOSL2/gears.scad>`) if it is installed.
+In OpenSCAD's own preview, pose a follower with the same helper: `rotate([0, 0, crank * gear_ratio(pinion_n, gear_n)])`.
+
+## Printing
+
+- Flat on the bed, axis upright. A worm stands on end.
+- Bores 0.5 to 0.6 mm over the axle for a gear that spins on a post.
+- Teeth that carry load: more walls, not more infill.
+- Print one meshing pair before a whole train. Too tight: raise `slack`, or `extra` in the centre distance.
+
+## Pitfalls
+
+- Two modules in one train. They do not mesh, however close the pitch looks.
+- Phase forgotten: both gears with a tooth along the line between them. The check fails at rest.
+- A worm wheel is drawn as a spur gear with slanted teeth: fine for light duty, point contact, wears. It is not
+  a throated wheel.
+- A part of your own named like a library module hides it (OpenSCAD takes the nearest). The library's names
+  all start with `gear_` for that reason: do not name a part `gear_rack`.
+- Expecting a single-start worm to be driven from the wheel. It locks; that is often the point.

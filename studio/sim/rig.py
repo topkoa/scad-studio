@@ -27,6 +27,8 @@ import time
 import traceback
 from collections import deque
 
+from ..project import follow
+
 
 def interp(table, x):
     """Piecewise-linear lookup in [[x0, y0], [x1, y1], ...] (x ascending); held flat beyond the ends."""
@@ -227,7 +229,7 @@ class Rig:
         if self.kinematics:
             j.update(self.kinematics(dict(self.values), dict(j)) or {})
         for c in m.get("coupled", []):
-            j[c["joint"]] = j[c["from"]] * c.get("ratio", 1) + c.get("offset", 0)
+            j[c["joint"]] = follow(c, j[c["from"]])
         return j
 
     def state(self):

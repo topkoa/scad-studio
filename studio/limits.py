@@ -15,12 +15,12 @@ import sys
 
 from .check import _libs, allowed_pairs, clashes, load
 from .export import export
-from .project import Project, args
+from .project import Project, args, follow
 
 
 def _coupled(m, joints):
     for c in m.get("coupled", []):
-        joints[c["joint"]] = joints[c["from"]] * c.get("ratio", 1) + c.get("offset", 0)
+        joints[c["joint"]] = follow(c, joints[c["from"]])
     return joints
 
 

@@ -35,7 +35,7 @@ import sys
 
 from . import filaments as F
 from .export import export
-from .project import Project, args
+from .project import Project, args, follow
 from .sim.rig import Rig
 
 
@@ -110,13 +110,18 @@ def poses(m, root):
         def solve(vals):
             j = {**rest, **vals}
             for c in m.get("coupled", []):
-                j[c["joint"]] = j[c["from"]] * c.get("ratio", 1) + c.get("offset", 0)
+                j[c["joint"]] = follow(c, j[c["from"]])
             return j
         base = {k: rest[k] for k in drivers}
     out = [("rest", solve(base))]
     for k, (lo, hi) in drivers.items():
         for label, v in (("min", lo), ("mid", (lo + hi) / 2), ("max", hi)):
             out.append((f"{k}={v:g} ({label})", solve({**base, k: v})))
+        steps = int(jdefs.get(k, {}).get("check_steps", 0))       # gears and the like: many positions, to catch teeth that clash between the ends
+        for i in range(1, steps):
+            v = lo + (hi - lo) * i / steps
+            if abs(v - (lo + hi) / 2) > 1e-9:
+                out.append((f"{k}={v:g}", solve({**base, k: v})))
     if 2 <= len(drivers) <= 3:
         keys = list(drivers)
         for combo in itertools.product(*[drivers[k] for k in keys]):
@@ -129,7 +134,7 @@ def pose_of(m, extra=None):
     jdefs = m.get("joints", {})
     joints = {**{k: d.get("rest", d["min"]) for k, d in jdefs.items()}, **(extra or {})}
     for c in m.get("coupled", []):
-        joints[c["joint"]] = joints[c["from"]] * c.get("ratio", 1) + c.get("offset", 0)
+        joints[c["joint"]] = follow(c, joints[c["from"]])
     return joints
 
 

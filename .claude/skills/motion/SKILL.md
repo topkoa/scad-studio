@@ -45,6 +45,10 @@ work plus one pose module in the SCAD. Worked example: the hinged box in `model/
   joints stay at rest in the collision sweep. If the model gets control software, put the same maths in
   `control/kinematics.py` instead and the checker uses it.
 
+## Gears
+
+Meshing gears, a rack and pinion, a worm drive: the `gears` skill (library `model/gears.scad`).
+
 ## A living hinge (parts printed in one piece, folded on a thin strip)
 
 Recipe: `docs/patterns/living-hinge.md`; library `model/flexures.scad`; example `examples/clamshell`.
