@@ -73,7 +73,7 @@ That shows the example (a box with a hinged lid).
 | **Fasteners** | A library of correct holes for screws, heat-set threaded inserts, nut traps and magnets (M2 to M6). The hardware to buy is counted from the model |
 | **Flexures** | Living hinges: parts printed flat in one piece and folded on a thin strip; the viewer folds it, and the checks prove the gap is wide enough to close. Flat springs and snap hooks: the model works out how far the plastic may bend, stops the build when it is asked for more, and gives the joint its travel |
 | **Gears** | Involute spur gears, a rack for a pinion, a worm and its wheel, with helpers for spacing, tooth phase and ratios. The collision check runs the teeth through their travel: a tooth on a tooth or a follower turning the wrong way fails before printing |
-| **Wheels and shafts** | Wheels whose tyre is its own part in a flexible filament, fused to the rim or stretched on; shafts and the holes that grip them (round, D, double-D, hex); universal joints, whose parts follow the driving shaft by tables the model works out; tank tracks of hinged links round sprockets, one link printed many times |
+| **Wheels and shafts** | Wheels whose tyre is its own part in a flexible filament, fused to the rim or stretched on; shafts and the holes that grip them (round, D, double-D, hex); universal joints, whose parts follow the driving shaft by tables the model works out; rod ends (heim joints) printed in place, for links between things that do not move in one plane; tank tracks of hinged links round sprockets, one link printed many times |
 | **Printed threads** | Screw caps, threaded necks, big bolts and nuts: a rod and its matching hole with the clearance you choose, and the collision check proves they mesh. A screw joint unscrews them in the viewer |
 | **Print prep** | Bed-ready STLs with the best orientation picked, a report, and a list of parts that need particular print settings |
 | **Print progress** | Remembers what you printed and tells you which parts a later design change means printing again |
@@ -113,6 +113,8 @@ Measure between two clicks, with the numbers sent to Claude along with your note
 | Gears: the collision check runs the teeth through their travel | A universal joint: the cross and second yoke follow by table |
 | ![A wheel with a black treaded tyre on a yellow rim, turning](docs/img/wheel.gif) | ![A track of hinged links running round two sprockets](docs/img/track.gif) |
 | A rim with a TPU tyre, its own part and filament | A tank track: one link, printed 26 times |
+| ![A lever on a plate working an upright bell crank through a rod with a ball joint at each end](docs/img/tierod.gif) | |
+| Rod ends: the ball leans in the rod's eye as the crank swings | |
 
 ## Three kinds of model
 
@@ -121,7 +123,7 @@ Not everything moves. The template handles each case without the others getting 
 | | Example | What it adds |
 |---|---|---|
 | **Static** | [examples/bracket](examples/bracket), [examples/enclosure](examples/enclosure) (a lid screwed into heat-set inserts), [examples/controlbox](examples/controlbox) (boards on standoffs and in card guides, cable routes), [examples/fit-test](examples/fit-test) (a clearance gauge), [examples/jar](examples/jar) (a pot and screw cap: printed threads), [examples/lightpad](examples/lightpad) and [examples/coupons](examples/coupons) (conductive filament) | parts only |
-| **Moving** | [model/](model) (the hinged box), [examples/clamshell](examples/clamshell) (two trays on a living hinge, printed flat, folded shut), [examples/pushbutton](examples/pushbutton) (a button on a printed spring, in one piece), [examples/gears](examples/gears) (pinion, gear and rack; worm and wheel), [examples/wheel](examples/wheel) (a rim with a TPU tyre on a D axle), [examples/ujoint](examples/ujoint) (a universal joint), [examples/track](examples/track) (a tank track) | joints, sliders, animations |
+| **Moving** | [model/](model) (the hinged box), [examples/clamshell](examples/clamshell) (two trays on a living hinge, printed flat, folded shut), [examples/pushbutton](examples/pushbutton) (a button on a printed spring, in one piece), [examples/gears](examples/gears) (pinion, gear and rack; worm and wheel), [examples/wheel](examples/wheel) (a rim with a TPU tyre on a D axle), [examples/tierod](examples/tierod) (a rod with a ball joint at each end, between a lever and a bell crank), [examples/ujoint](examples/ujoint) (a universal joint), [examples/track](examples/track) (a tank track) | joints, sliders, animations |
 | **Software-driven** | [examples/waver](examples/waver) | `control/` code, actuators, inputs, lights, a simulator |
 
 ```
@@ -147,7 +149,7 @@ model/electrics.scad   conductive traces, touch pads, terminals, pin headers
 model/mounts.scad      board standoffs, rails, card guides, snap latches, tie anchors
 model/threads.scad     printed screw threads: a threaded rod or neck and the matching hole
 model/gears.scad       spur gears, rack and pinion, worm and wheel
-model/drive.scad       shafts, wheels with a separate tyre, universal joints, tracks
+model/drive.scad       shafts, wheels with a separate tyre, universal joints, rod ends, tracks
 model/flexures.scad    living hinge, flat spring, and the sums for how far a printed arm may bend
 model/mesh/            meshes from elsewhere, with where each came from and its licence
 control/               control software (only for software-driven models)

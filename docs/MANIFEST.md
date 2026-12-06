@@ -52,7 +52,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `label`, `color`, `group` | For the viewer's parts list. `"metal": true` for a metallic look |
 | `parent` | The part this one is fixed to or hinged on; it follows the parent's motion |
 | `explode` | Offset in mm at 100% pull-apart, in the part's rest frame |
-| `joint` | How it moves relative to its parent: `revolute` (needs `origin`, `axis`), `prismatic` (`axis`) or `screw` (`origin`, `axis`, `lead`: mm along the axis per turn) |
+| `joint` | How it moves relative to its parent: `revolute` (needs `origin`, `axis`), `prismatic` (`axis`) or `screw` (`origin`, `axis`, `lead`: mm along the axis per turn). Or a list of up to three of these, each with its own `id`, applied in order with the first nearest the parent: a ball joint is two or three `revolute` about one point (`docs/patterns/rod-ends.md`) |
 | `kind` | `"bought"`: shown and collision-checked, never printed |
 | `id` | The ID engraved on the part (`part-ids` skill), shown in the parts sheet |
 | `item`, `qty`, `note` | For the parts sheet. `item`: what a bought part is called in a shop (same text = counted together); `qty`: pieces one bought part draws; `note`: printed in the part's row |

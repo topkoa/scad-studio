@@ -1,13 +1,14 @@
 ---
 name: drivetrain
-description: Add the parts that carry motion to the ground or between shafts - wheels with a separate soft tyre (TPU tread on a hard rim, printed fused or stretched on), shafts and the holes that grip them (round, D, double-D, hex, common motor shafts), universal joints and drive shafts between shafts that are not in line - from the drive library. Use when the user wants wheels, tyres, treads on a wheel, a rover or car chassis, an axle, a wheel or gear fixed to a motor shaft, a U-joint, universal joint, cardan or drive shaft, tank treads or tracks (hinged links round sprockets), a tracked or crawler base, or a joint that follows another by something other than a fixed ratio (a cam, a linkage).
+description: Add the parts that carry motion to the ground or between shafts - wheels with a separate soft tyre (TPU tread on a hard rim, printed fused or stretched on), shafts and the holes that grip them (round, D, double-D, hex, common motor shafts), universal joints and drive shafts between shafts that are not in line - from the drive library. Use when the user wants wheels, tyres, treads on a wheel, a rover or car chassis, an axle, a wheel or gear fixed to a motor shaft, a U-joint, universal joint, cardan or drive shaft, a rod end, heim joint, ball joint, tie rod, pushrod or bell crank, tank treads or tracks (hinged links round sprockets), a tracked or crawler base, or a joint that follows another by something other than a fixed ratio (a cam, a linkage).
 ---
 
-# Wheels, shafts, universal joints, tracks
+# Wheels, shafts, universal joints, rod ends, tracks
 
 Library: `model/drive.scad` (read its header: every module and helper). Recipes: `docs/patterns/wheels.md`,
-`docs/patterns/tracks.md`. Worked examples: `examples/wheel` (rim, TPU tyre, D axle), `examples/ujoint` (two
-yokes and a cross in a frame), `examples/track` (26 links round two sprockets). Gears are the `gears` skill.
+`docs/patterns/rod-ends.md`, `docs/patterns/tracks.md`. Worked examples: `examples/wheel` (rim, TPU tyre, D axle), `examples/ujoint` (two
+yokes and a cross in a frame), `examples/tierod` (a rod with a ball joint at each end, between a lever and a bell crank), `examples/track`
+(26 links round two sprockets). Gears are the `gears` skill.
 
 ## 1. Ask what you cannot infer
 
@@ -59,10 +60,17 @@ library's tests, not by this model's check. Road wheels and a way to tension the
 | "tyre is flexible: squeezed against rim" (a note) | expected for a stretched-on tyre; not for a fused one |
 | second yoke overlaps its bearing part-way round | table, axis or `bend` wrong: the three axes must be the ones at rest |
 | build stops at `flex_check` | yoke ears too stiff to spring over the cross in that filament |
+| a ball overlaps its pin or lever part-way through | a rod end's table or axis is wrong, or the ball's own two turns are missing |
+| build stops at "the rod leans" | a pin leans further in its eye than `rod_end_tilt` allows: shorter travel, or a bigger ball on a thinner pin |
+
+**Rod ends** (a link between things that do not move in one plane): follow `docs/patterns/rod-ends.md`. The rod
+and its balls print in place; the rod gets a list of two joints about one ball, each ball a list of two about
+its own centre, all `coupled` by tables the model prints; `"check_steps"` on the driving joint.
 
 Tell the user: one universal joint alone turns unevenly (twice a turn); a drive shaft needs two, with the
 middle shaft's yokes in the same plane and the end shafts parallel. Printed joints and shafts are for light
-duty. Fits (`fit`, `shaft_fit`) are typical values: print one wheel hub or one yoke before the set.
+duty. Fits (`fit`, `shaft_fit`, a rod end's `gap`) are typical values: print one wheel hub, one yoke or one rod end
+before the set.
 
 ## Printing
 

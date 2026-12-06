@@ -1,0 +1,50 @@
+{
+  "name": "tierod",
+  "description": "Example of rod ends (heim joints): a tie rod between two levers, one flat on the plate, one upright. The balls swivel in the rod's eyes, following tables the model works out.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "plate", "label": "Plate", "color": "#c9ced6", "explode": [0, 0, -20], "print": {"up": [0, 0, 1]}},
+    {"name": "lever_a", "label": "Lever", "color": "#d86e6e", "parent": "plate", "explode": [0, 0, 12], "print": {"up": [0, 0, 1]},
+     "joint": {"id": "steer", "type": "revolute", "origin": [0, 0, 0], "axis": [0, 0, 1]}},
+    {"name": "lever_b", "label": "Bell crank", "color": "#6ea8d8", "parent": "plate", "explode": [-16, 0, 0], "print": {"up": "$axis_b"},
+     "joint": {"id": "steer_b", "type": "revolute", "origin": "$pivot_b", "axis": "$axis_b"}},
+    {"name": "rod", "label": "Tie rod", "color": "#e8c468", "parent": "lever_a", "explode": [0, 0, 30], "print": {"up": [0, 0, 1]},
+     "note": "prints flat with both balls inside it. Twist each ball free after printing",
+     "joint": [{"id": "rod_yaw", "type": "revolute", "origin": "$ball_a", "axis": [0, 0, 1]},
+               {"id": "rod_pitch", "type": "revolute", "origin": "$ball_a", "axis": "$pitch_axis"}]},
+    {"name": "ball_a", "label": "Ball, lever end", "color": "#33363b", "parent": "rod", "print_with": "rod", "explode": [0, 0, 30],
+     "joint": [{"id": "ball_a_x", "type": "revolute", "origin": "$ball_a", "axis": [1, 0, 0]},
+               {"id": "ball_a_y", "type": "revolute", "origin": "$ball_a", "axis": [0, 1, 0]}]},
+    {"name": "ball_b", "label": "Ball, crank end", "color": "#33363b", "parent": "rod", "print_with": "rod", "explode": [0, 0, 30],
+     "joint": [{"id": "ball_b_x", "type": "revolute", "origin": "$ball_b", "axis": [1, 0, 0]},
+               {"id": "ball_b_y", "type": "revolute", "origin": "$ball_b", "axis": [0, 1, 0]}]}
+  ],
+  "joints": {
+    "steer":     {"label": "Turn the lever", "min": -25, "max": 25, "rest": 0, "unit": "deg", "check_steps": 20},
+    "steer_b":   {"min": -45, "max": 45, "rest": 0, "unit": "deg"},
+    "rod_yaw":   {"min": -45, "max": 45, "rest": 0, "unit": "deg"},
+    "rod_pitch": {"min": -30, "max": 30, "rest": 0, "unit": "deg"},
+    "ball_a_x":  {"min": -30, "max": 30, "rest": 0, "unit": "deg"},
+    "ball_a_y":  {"min": -30, "max": 30, "rest": 0, "unit": "deg"},
+    "ball_b_x":  {"min": -30, "max": 30, "rest": 0, "unit": "deg"},
+    "ball_b_y":  {"min": -30, "max": 30, "rest": 0, "unit": "deg"}
+  },
+  "coupled": [
+    {"joint": "steer_b", "from": "steer", "table": "$lever_b_table"},
+    {"joint": "rod_yaw", "from": "steer", "table": "$rod_yaw_table"},
+    {"joint": "rod_pitch", "from": "steer", "table": "$rod_pitch_table"},
+    {"joint": "ball_a_x", "from": "steer", "table": "$ball_a_x_table"},
+    {"joint": "ball_a_y", "from": "steer", "table": "$ball_a_y_table"},
+    {"joint": "ball_b_x", "from": "steer", "table": "$ball_b_x_table"},
+    {"joint": "ball_b_y", "from": "steer", "table": "$ball_b_y_table"}
+  ],
+  "animations": [
+    {"name": "Steer", "loop": true, "keys": [{"t": 0, "steer": -25}, {"t": 2, "steer": 25}, {"t": 4, "steer": -25}]}
+  ],
+  "steps": [
+    {"title": "Lever and bell crank", "text": "The lever drops onto its pivot pin. The bell crank's axle pushes into the hole in the post.", "parts": ["plate", "lever_a", "lever_b"]},
+    {"title": "Rod onto the pins", "text": "Free both balls with a twist. Lower one ball onto the lever's pin and the other onto the bell crank's. These pins are plain, to show the motion: on a real linkage put a screw down through each ball.", "parts": ["rod", "ball_a", "ball_b"]}
+  ]
+}

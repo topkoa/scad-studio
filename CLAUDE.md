@@ -23,7 +23,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
   (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
   on faces) and `art/` (SVG and font files), `fasteners.scad` (holes for screws, heat-set inserts, nuts,
   magnets), `electrics.scad` (conductive traces, touch pads, terminals, pin headers), `mounts.scad` (board
-  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `gears.scad` (spur gears, rack, worm and wheel), `drive.scad` (shafts, wheels with a tyre, universal joints, tracks), `flexures.scad` (living hinge, flat spring, how far plastic may bend), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
+  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `gears.scad` (spur gears, rack, worm and wheel), `drive.scad` (shafts, wheels with a tyre, universal joints, rod ends, tracks), `flexures.scad` (living hinge, flat spring, how far plastic may bend), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
   from and its licence), `printed.json` (what has been printed). Project-owned, except the libraries
   `art.scad`, `fasteners.scad`, `electrics.scad`, `mounts.scad`, `threads.scad`, `gears.scad`, `drive.scad` and `flexures.scad`, which the
   template updates.
@@ -71,7 +71,7 @@ Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, 
 `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,
 `filaments`, `artwork`, `fasteners`, `gears`, `drivetrain`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`,
 `parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`. Manifest reference: `docs/MANIFEST.md`.
-Recipes for hinges, living hinges, springs and snap hooks, gears, wheels and universal joints, linkages, fasteners, printed threads, electronics bays, imported meshes, printed circuits, multi-filament
+Recipes for hinges, living hinges, springs and snap hooks, gears, wheels and universal joints, rod ends (heim joints), linkages, fasteners, printed threads, electronics bays, imported meshes, printed circuits, multi-filament
 and flexible parts, servos, lights, buttons, behaviours, first power-up, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
@@ -92,12 +92,13 @@ straight from the pin to the geometry in the part's module.
   (M8 and up: caps, necks, knobs) come from `threads.scad`, rod and cutter at the same height.
 - Gears come from `gears.scad` (`gears` skill): spacing, phase and ratios from its helpers, and the driving
   joint gets `"check_steps"` so the collision check tries the teeth through the whole travel. Wheels, tyres,
-  shafts and their holes, universal joints and tracks come from `drive.scad` (`drivetrain` skill).
+  shafts and their holes, universal joints, rod ends (heim joints) and tracks come from `drive.scad` (`drivetrain` skill).
 - One module per part, named like the part. `part = "assembly";` at the top of `parts.scad`, an `if / else if`
   dispatch at the bottom ending in `else assert(false, str("unknown part: ", part));`. Tools select a part
   with `-D part="name"`. The `assembly` branch draws everything, coloured and posed by the joint variables.
 - Every part is modelled where it sits in the assembly, at rest (joints at their rest values). The viewer and
   the checks pose it from the manifest's joints; never export a part pre-rotated.
+- A part's `"joint"` may be a list (a ball joint is two turns about one point): `docs/patterns/rod-ends.md`.
 - Joint ids are also OpenSCAD variables (`lid_open = 0;`) so the assembly preview and `studio.render --set`
   can pose the model.
 - Pivots and other numbers the manifest needs are written there as `"$name"` and printed by the model:

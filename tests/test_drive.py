@@ -1,4 +1,5 @@
-"""Drive parts: shafts and their holes, a wheel with a separate tyre, a universal joint that follows by table."""
+"""Drive parts: shafts and their holes, a wheel with a separate tyre, a universal joint that follows by table,
+rod ends on a part with a list of joints, tracks."""
 import json
 
 import pytest
@@ -213,3 +214,86 @@ def test_the_track_example_prints_one_link_many_times(variant):
     report = json.loads((pr / "out" / "print" / "report.json").read_text(encoding="utf-8"))
     assert {o["object"]: o["qty"] for o in report["objects"]}.get("link") == 26
     assert "track" not in {o["object"] for o in report["objects"]}, "the loop drawn for reference is not a print"
+
+
+# ---------- rod ends, and a part with more than one joint ----------
+def test_a_part_may_have_a_list_of_joints_applied_in_order():
+    import numpy as np
+    from studio.check import world_matrices
+    from studio.project import ManifestError, validate
+    def manifest(joint):
+        return {"parts": [{"name": "a"}, {"name": "b", "parent": "a", "joint": joint}],
+                "joints": {"yaw": {"min": -90, "max": 90}, "pitch": {"min": -90, "max": 90}}}
+    yaw = {"id": "yaw", "type": "revolute", "origin": [0, 0, 0], "axis": [0, 0, 1]}
+    pitch = {"id": "pitch", "type": "revolute", "origin": [0, 0, 0], "axis": [0, 1, 0]}
+    m = manifest([yaw, pitch])
+    validate(m)
+    at = world_matrices(np, m, {"yaw": 90, "pitch": 90})["b"] @ [1, 0, 0, 1]
+    assert at[:3] == pytest.approx([0, 0, -1], abs=1e-9), "pitched first, about its own axis, then carried round by the yaw"
+    m = manifest([pitch, yaw])
+    at = world_matrices(np, m, {"yaw": 90, "pitch": 90})["b"] @ [1, 0, 0, 1]
+    assert at[:3] == pytest.approx([0, 1, 0], abs=1e-9), "the other order is another pose"
+    for bad in ([], [yaw, yaw], [yaw, pitch, yaw, pitch], [yaw, {"id": "pitch", "type": "wobble", "origin": [0, 0, 0], "axis": [0, 1, 0]}],
+                [yaw, {"id": "nowhere", "type": "revolute", "origin": [0, 0, 0], "axis": [0, 1, 0]}]):
+        with pytest.raises(ManifestError):
+            validate(manifest(bad))
+
+
+@needs_openscad
+def test_a_rod_end_holds_its_ball_and_leans_as_far_as_it_says(tmp_path):
+    from studio.scadrun import scad
+    eye = build(tmp_path, "eye", "rod_end_housing(12, shank = [6, 20]);")
+    ball = build(tmp_path, "ball", "rod_end_ball(12, 4.3);")
+    assert eye.is_watertight and ball.is_watertight
+    assert eye.bounds[0][2] == pytest.approx(ball.bounds[0][2], abs=0.01), "both lie on the bed"
+    assert ball.extents[0] > 2 * 5.6, "the ball is wider than the eye's opening (11.2 mm): it cannot come out"
+
+    def meet(body):
+        src = tmp_path / "meet.scad"
+        src.write_text(f"use <{LIB}>\nintersection() {{ {body} }}\n", encoding="utf-8")
+        if scad(["--export-format", "binstl", "-o", tmp_path / "meet.stl", src], allow_empty=True).empty:
+            return False
+        import trimesh
+        return abs(trimesh.load_mesh(tmp_path / "meet.stl").volume) > 0.01      # faces that only touch leave a skin of no volume
+    assert not meet("rod_end_housing(12); rod_end_ball(12, 4.3);"), "printed in place: a gap all round"
+    assert meet("rod_end_housing(12, gap = -0.1); rod_end_ball(12, 4.3);")
+    assert not meet("rod_end_ball(12, 4.3); rod_end_stud(12, pin = 4);"), "the ball drops on its pin"
+    src = tmp_path / "t.scad"
+    src.write_text(f'use <{LIB}>\necho(str("V tilt=", rod_end_tilt(12, 4)));\necho(str("V lean=", ball_lean([20, 0])));\necho(str("V turns=", ball_turns(turn_about([0, 1, 0], 10) * turn_about([1, 0, 0], 20) * [0, 0, 1])));\ncube(1);\n', encoding="utf-8")
+    log = scad(["-o", tmp_path / "t.stl", src]).log
+    v = {line.split('"V ')[1].split("=")[0]: line.split("=")[1].strip('" \r') for line in log.splitlines() if '"V ' in line}
+    tilt = float(v["tilt"])
+    assert 20 < tilt < 35 and float(v["lean"]) == pytest.approx(20)
+    assert json.loads(v["turns"]) != pytest.approx([20, 10]), "turns are about X then Y, not the other way round"
+    for way in ("[a, 0, 0]", "[0, a, 0]", "[-a, 0, 0]"):
+        lean = "a = {a}; rotate(" + way + ") rod_end_housing(12, shank = [6, 0]); rod_end_stud(12, pin = 4, shoulder = 6);"
+        assert not meet(lean.format(a=tilt - 1.5)), f"{way}: clear just inside the lean it allows"
+        assert meet(lean.format(a=tilt + 1.5)), f"{way}: on the shoulder just past it"
+
+
+@needs_openscad
+def test_the_tie_rod_stays_on_both_pins_and_a_wrong_table_does_not(variant):
+    pr = variant("examples/tierod")
+    r = tool("check", project=pr).ok()
+    assert int(r.out.split(" pose(s) checked")[0].split()[-1]) >= 20
+    m = json.loads((pr / "out" / "view" / "manifest.json").read_text(encoding="utf-8"))
+    rod = next(p for p in m["parts"] if p["name"] == "rod")
+    assert [j["id"] for j in rod["joint"]] == ["rod_yaw", "rod_pitch"] and len(rod["joint"][1]["axis"]) == 3
+    assert next(p for p in m["parts"] if p["name"] == "ball_b")["print_with"] == "rod"
+
+    edit(pr / "model" / "parts.scad", '["rod_yaw_table", table(function (t) rod_yaw(t))]', '["rod_yaw_table", table(function (t) 0)]')
+    tool("check", project=pr).fails("overlap", "ball_b")       # a rod that does not swing on the lever's ball misses the crank's pin
+
+
+@needs_openscad
+def test_a_ball_that_does_not_swivel_binds_on_a_leaning_pin(variant):
+    pr = variant("examples/tierod")
+    edit(pr / "model" / "parts.scad", '["ball_b_x_table", table(function (t) ball_b_turns(t)[0])]', '["ball_b_x_table", table(function (t) 0)]')
+    tool("check", project=pr).fails("overlap", "ball_b", "lever_b")
+
+
+@needs_openscad
+def test_a_pin_leaning_further_than_the_rod_end_allows_stops_the_build(variant):
+    pr = variant("examples/tierod")
+    edit(pr / "model" / "parts.scad", "swing    = 25;", "swing    = 35;")
+    tool("export", project=pr).fails("rod leans", "allows")

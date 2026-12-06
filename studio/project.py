@@ -103,8 +103,10 @@ def validate(m):
             _need(p["parent"] in names and p["parent"] != n, f"part {n}: unknown parent {p['parent']!r}")
         if "explode" in p:
             _vec(p["explode"], f"part {n}: explode")
-        j = p.get("joint")
-        if j is not None:
+        several = p.get("joint") if isinstance(p.get("joint"), list) else [p["joint"]] if p.get("joint") is not None else []
+        _need(not isinstance(p.get("joint"), list) or 1 <= len(several) <= 3, f'part {n}: a list of joints holds one to three')
+        _need(len({j.get("id") for j in several if isinstance(j, dict)}) == len(several), f"part {n}: each joint in its list needs its own id")
+        for j in several:
             _need(isinstance(j, dict) and j.get("id") in joints, f"part {n}: joint id {j.get('id') if isinstance(j, dict) else j!r} is not in \"joints\"")
             _need(j.get("type") in ("revolute", "prismatic", "screw"), f"part {n}: joint type must be revolute, prismatic or screw")
             _vec(j.get("axis"), f"part {n}: joint axis")

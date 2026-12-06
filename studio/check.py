@@ -70,6 +70,12 @@ def joint_matrix(np, j, value):
     return m
 
 
+def joints_of(part):
+    """A part's joints as a list: "joint" may be one joint or several (a ball joint is two or three turns about one point)."""
+    j = part.get("joint")
+    return [] if not j else j if isinstance(j, list) else [j]
+
+
 def world_matrices(np, m, joints):
     """4x4 per part: the same parent chain and joint maths as the viewer."""
     by = {p["name"]: p for p in m["parts"]}
@@ -78,7 +84,9 @@ def world_matrices(np, m, joints):
     def w(name):
         if name not in out:
             p = by[name]
-            local = joint_matrix(np, p["joint"], joints[p["joint"]["id"]]) if p.get("joint") else np.eye(4)
+            local = np.eye(4)
+            for j in joints_of(p):                             # a list of joints: the first is nearest the parent
+                local = local @ joint_matrix(np, j, joints[j["id"]])
             out[name] = (w(p["parent"]) @ local) if p.get("parent") else local
         return out[name]
     for n in by:

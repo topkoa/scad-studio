@@ -419,14 +419,15 @@ function frame() {
     $("explode_v").textContent = Math.round(k * 100) + "%";
     const stepOf = {}; steps.forEach((s, i) => { for (const n of s.parts || []) stepOf[n] ??= i + 1; });
     for (const p of Object.values(parts)) {
-      const jd = p.def.joint, m = p.pose.matrix.identity();
-      if (jd && jd.id in j) {
+      const m = p.pose.matrix.identity();
+      for (const jd of [].concat(p.def.joint || [])) {         // one joint, or a list: the first is nearest the parent
+        if (!(jd.id in j)) continue;
         axis.fromArray(jd.axis).normalize();
         if (jd.type === "revolute" || jd.type === "screw") {
           const o = jd.origin, up = jd.type === "screw" ? jd.lead * j[jd.id] / 360 : 0;     // a screw also moves along its axis
-          m.makeTranslation(o[0] + axis.x * up, o[1] + axis.y * up, o[2] + axis.z * up)
+          m.multiply(T.makeTranslation(o[0] + axis.x * up, o[1] + axis.y * up, o[2] + axis.z * up))
            .multiply(R.makeRotationAxis(axis, j[jd.id] * Math.PI / 180)).multiply(T.makeTranslation(-o[0], -o[1], -o[2]));
-        } else m.makeTranslation(axis.x * j[jd.id], axis.y * j[jd.id], axis.z * j[jd.id]);
+        } else m.multiply(T.makeTranslation(axis.x * j[jd.id], axis.y * j[jd.id], axis.z * j[jd.id]));
       }
       const at = stepOf[p.def.name];
       let f = k, vis = p.visible, hot = false;

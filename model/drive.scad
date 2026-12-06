@@ -304,3 +304,88 @@ module track_sprocket(pitch, teeth, w, shaft = [5, "round", 0], shaft_fit = 0.15
         shaft_hole(shaft[0], w, shaft[1], shaft[2], shaft_fit);
     }
 }
+
+// ---------------------------------------------------------------- rod end (heim joint)
+//
+// A ball with a hole through it, held in an eye on the end of a rod: the rod can lean and swivel on the pin that
+// goes through the ball. Printed in place: ball and eye in one print, the ball free inside.
+//
+//     rod_end_housing(ball_d = 12, shank = [6, 20])       SOLID  the eye, its axis along Z, centre at the origin, with a
+//                                                         shank of [diameter, length] along +X
+//     rod_end_ball(ball_d = 12, bore = 4.3)               SOLID  the ball, its hole along Z. A part of its own, printed
+//                                                         with the housing
+//     rod_end_stud(ball_d = 12, pin = 4, shoulder = 2)    SOLID  what the ball sits on: a shoulder under it and a pin
+//                                                         up through it. Union it into the lever it stands on
+//
+//     rod_end_width(ball_d)             the eye's thickness. The ball's underside is flush with it (so both lie on the
+//                                       bed to print); a collar stands above
+//     rod_end_eye_d(ball_d)             the eye's outside diameter
+//     rod_end_tilt(ball_d, pin)         degrees the rod can lean before the eye meets the shoulder under the ball
+//
+// gap (0.35) is the space between ball and eye all round: it is the joint's play, and what your printer needs to
+// keep the two from fusing. Print one before a set (fit-test skill).
+//
+// In the manifest the ball is "print_with" the rod and a child of it, and it is the ball that gets the joints: two
+// turns about its centre, about X then Y, written as a list under "joint". Tables printed by the model keep the
+// ball's hole on its pin while the rod moves; studio.check then proves the pin stays in the hole and the eye
+// clears the shoulder. See docs/patterns/rod-ends.md and examples/tierod.
+
+function rod_end_width(ball_d) = ball_d / 2;
+function rod_end_eye_d(ball_d, wall = 2.4, gap = 0.35) = ball_d + 2 * gap + 2 * wall;
+function _rod_end_boss(bore) = bore + 3;                        // across the collar on the ball and the shoulder under it
+function rod_end_tilt(ball_d, pin = 4, gap = 0.35) =
+    let (rc = ball_d / 2 + gap) acos(rod_end_width(ball_d) / 2 / rc) - asin(_rod_end_boss(pin + 0.3) / 2 / rc);
+// How far a ball turned [about X, then about Y] leans in its eye, to hold against rod_end_tilt.
+function ball_lean(turns) = acos(cos(turns[0]) * cos(turns[1]));
+
+module rod_end_housing(ball_d, shank = [6, 20], wall = 2.4, gap = 0.35) {
+    w = rod_end_width(ball_d);
+    assert(shank[0] <= w + 0.01 || shank[1] == 0, str("rod_end_housing: a shank ", shank[0], " mm across is thicker than the eye (", w, " mm): it would not lie flat to print"));
+    difference() {
+        union() {
+            cylinder(d = rod_end_eye_d(ball_d, wall, gap), h = w, center = true, $fn = 64);
+            if (shank[1] > 0) hull() {                           // the shank, flat top and bottom so it prints lying down
+                translate([ball_d / 2 + gap + 0.5, -shank[0] / 2, -w / 2]) cube([0.01, shank[0], w]);
+                translate([rod_end_eye_d(ball_d, wall, gap) / 2 + shank[1] - 0.01, -shank[0] / 2, -shank[0] / 2]) cube([0.01, shank[0], shank[0]]);
+            }
+        }
+        sphere(d = ball_d + 2 * gap, $fn = 64);
+    }
+}
+
+module rod_end_ball(ball_d, bore = 4.3, collar = 1.5) {
+    w = rod_end_width(ball_d);
+    assert(_rod_end_boss(bore) < ball_d * 0.75, str("rod_end_ball: a ", bore, " mm hole is too big for a ", ball_d, " mm ball"));
+    difference() {
+        union() {
+            intersection() {
+                sphere(d = ball_d, $fn = 64);
+                translate([0, 0, -w / 2]) cylinder(d = ball_d + 1, h = w + collar);     // flat underneath, flush with the eye
+            }
+            cylinder(d = _rod_end_boss(bore), h = w / 2 + collar, $fn = 48);            // the collar above
+        }
+        translate([0, 0, -w]) cylinder(d = bore, h = 3 * w, $fn = 32);
+    }
+}
+
+// Shoulder and pin, placed like the ball: the ball's centre at the origin. fit: the pin is that much under the bore.
+module rod_end_stud(ball_d, pin = 4, shoulder = 2, collar = 1.5) {
+    w = rod_end_width(ball_d);
+    translate([0, 0, -w / 2 - shoulder]) cylinder(d = _rod_end_boss(pin + 0.3), h = shoulder, $fn = 48);
+    translate([0, 0, -w / 2 - 0.01]) cylinder(d = pin, h = w + collar + 0.01, $fn = 32);
+}
+
+// Turning things in space, for working out a linkage's tables.
+function turn_about(k, a) =                                    // the 3 x 3 matrix that turns by a degrees about the unit vector k
+    let (c = cos(a), s = sin(a), t = 1 - c)
+    [[t * k.x * k.x + c,       t * k.x * k.y - s * k.z, t * k.x * k.z + s * k.y],
+     [t * k.x * k.y + s * k.z, t * k.y * k.y + c,       t * k.y * k.z - s * k.x],
+     [t * k.x * k.z - s * k.y, t * k.y * k.z + s * k.x, t * k.z * k.z + c]];
+function turned_back(m) = [for (i = [0 : 2]) [for (j = [0 : 2]) m[j][i]]];        // a turn undone: the matrix transposed
+// The two turns [about X, then about Y] that point a ball's hole (along Z) along the direction v.
+function ball_turns(v) = [atan2(-v.y, v.z), asin(max(-1, min(1, v.x)))];
+// The angle near `guess` at which f(angle) is zero: for a linkage, f is how far a rod is from its right length.
+function solve_angle(f, guess, tries = 16, step = 0.01) =
+    tries == 0 ? guess :
+    let (y = f(guess), slope = (f(guess + step) - y) / step)
+    abs(y) < 1e-9 || slope == 0 ? guess : solve_angle(f, guess - y / slope, tries - 1, step);
