@@ -89,6 +89,12 @@
     </div>
     <div class="row"><input type="range" id="cut_at" min="0" max="1" step="0.001" value="0.5"><span class="val" id="cut_v"></span></div>
 
+    <div id="sec_nets" class="hide">
+      <h2>Printed wiring</h2>
+      <div class="row"><label title="Colour each conductor by the net it belongs to"><input type="checkbox" id="nets_on"> colour by net</label></div>
+      <div id="nets"></div>
+    </div>
+
     <h2>Parts</h2>
     <div id="parts"></div>
     <div id="measure_anchor"></div>
@@ -168,13 +174,17 @@ async function load() {
       p.url = def.mesh;
       jobs.push(loader.loadAsync(def.mesh).then(g => { p.mesh.geometry.dispose(); p.mesh.geometry = g; g.computeBoundingBox(); }));
     }
+    if (p.netsUrl !== (def.nets || null)) {              // which net each triangle of a conductive part is on
+      p.netsUrl = def.nets || null; p.nets = null;
+      if (def.nets) jobs.push(fetch(def.nets).then(r => r.ok ? r.json() : null).then(d => { p.nets = d; }).catch(() => {}));
+    }
   }
   for (const p of Object.values(parts)) (p.def.parent ? parts[p.def.parent].pose : model).add(p.pose);
   statusEl.textContent = jobs.length ? `loading ${jobs.length} mesh(es)...` : statusEl.textContent;
   await Promise.all(jobs);
   bounds.makeEmpty();
   for (const p of Object.values(parts)) if (p.mesh.geometry.boundingBox) bounds.union(p.mesh.geometry.boundingBox);
-  buildPanel(); placeGrid(); updateCut();
+  buildPanel(); placeGrid(); updateCut(); paintNets();
   if (first) setCamera("iso");
   statusEl.textContent = `${m.parts.length} part(s) - built ${new Date(m.built * 1000).toLocaleTimeString()}`;
   window.__view.ready = true;
@@ -250,6 +260,37 @@ function buildPanel() {
   }
   if (hasSim) buildControl();
 }
+
+// Printed wiring: paint each triangle of a conductive part in its net's colour, or give the part its own colour back.
+const STRAY = "#777b84";
+function paintNets() {
+  const on = $("nets_on").checked, legend = new Map();
+  let stray = false;
+  for (const p of Object.values(parts)) {
+    const g = p.mesh.geometry, mat = p.mesh.material, d = p.nets;
+    const fits = d && g.attributes.position && g.attributes.position.count === d.faces.length * 3;
+    if (d) for (const n of d.nets) legend.set(n.name, n);
+    if (fits && d.faces.includes(-1)) stray = true;
+    if (on && fits) {
+      const rgb = d.nets.map(n => new THREE.Color(n.color)), none = new THREE.Color(STRAY), a = new Float32Array(d.faces.length * 9);
+      d.faces.forEach((k, i) => { const c = k < 0 ? none : rgb[k]; for (let v = 0; v < 3; v++) c.toArray(a, i * 9 + v * 3); });
+      g.setAttribute("color", new THREE.BufferAttribute(a, 3));
+      mat.color.set("#ffffff");
+    } else {
+      g.deleteAttribute?.("color");
+      mat.color.set(p.def.color || "#b8bcc4");
+    }
+    if (mat.vertexColors !== !!(on && fits)) { mat.vertexColors = !!(on && fits); mat.needsUpdate = true; }
+  }
+  $("sec_nets").classList.toggle("hide", !legend.size);
+  const rows = [...legend.values()].map(n => {
+    const sw = el("span", { className: "sw" }); sw.style.background = n.color;
+    return el("div", { className: "part" }, sw, el("span", { className: "pn", textContent: n.name }), ...(n.kind ? [el("span", { className: "fil", textContent: n.kind })] : []));
+  });
+  if (stray) { const sw = el("span", { className: "sw" }); sw.style.background = STRAY; rows.push(el("div", { className: "part" }, sw, el("span", { className: "pn", textContent: "on no net" }))); }
+  $("nets").replaceChildren(...rows);
+}
+$("nets_on").onchange = paintNets;
 
 // Show one group by itself; asked again for the group that is already alone, show everything.
 function only(group) {
@@ -411,7 +452,8 @@ const marks = initMarks({
 
 // For scripted checks and screenshots (Playwright): window.__view.ready, .setJoint("lid_open", 60), .camera, .controls
 window.__view = { ready: false, camera, controls, parts, joints: J, setCamera, measure,
-                  setJoint: (id, v) => { stopAnim(); J[id] = v; }, setExplode: v => { $("explode").value = v; }, setStep, only };
+                  setJoint: (id, v) => { stopAnim(); J[id] = v; }, setExplode: v => { $("explode").value = v; }, setStep, only,
+                  nets: on => { $("nets_on").checked = !!on; paintNets(); } };
 
 // ---------- live updates from the server ----------
 function connect() {

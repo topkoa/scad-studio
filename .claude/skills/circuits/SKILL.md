@@ -93,6 +93,10 @@ python -m studio.circuits     # resistance of every net, opens, shorts, current 
 | `pieces of conductor belong to no net` | a forgotten pad, or leftover geometry: remove it |
 
 Then look: `python -m studio.render --part traces`, and the assembly with the body see-through in the viewer.
+In the viewer, "colour by net" (under Printed wiring; `window.__view.nets(true)` in a scripted browser)
+paints each conductor in the colour of the net whose pad sits on it, with a legend: two nets in one colour
+are joined, a conductor in grey ("on no net") has no pad. Tell the user about it: it is the quickest way for
+them to see which trace is which. A net can choose its colour: `"color": "#rrggbb"` on the net.
 `python -m studio.print_prep` for the filament plan; all filament changes should fall in a few layers.
 
 ## 6. Measure, then trust

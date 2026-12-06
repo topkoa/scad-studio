@@ -170,3 +170,16 @@ def test_server_serves_the_model_and_takes_marks(exported):
     finally:
         p.terminate()
         p.wait(timeout=20)
+
+
+def test_a_variable_is_only_called_unknown_when_that_is_certain(tmp_path):
+    from studio.scadrun import unknown_defines
+    (tmp_path / "dims.scad").write_text("width = 3;\n", encoding="utf-8")
+    main = tmp_path / "main.scad"
+    main.write_text("include <dims.scad>\npart = 1;\nif (part == 2) cube(width);\n", encoding="utf-8")
+    known = lambda *names: unknown_defines([a for n in names for a in ("-D", f"{n}=1")] + [str(main)])
+    assert known("part", "width", "$fn") == []
+    assert known("part", "widht") == ["widht"]
+    assert known("cube") == ["cube"]                         # used, never assigned
+    main.write_text("include <some_library/std.scad>\npart = 1;\n", encoding="utf-8")
+    assert known("anything") == [], "an include that cannot be read from here may define it"

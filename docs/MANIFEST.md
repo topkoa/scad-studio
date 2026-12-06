@@ -112,6 +112,7 @@ So a pivot is defined once, in OpenSCAD. All printed values also land in `out/vi
 | `nets[].parts` | The conductive part(s) the net is made of. One part may carry several nets: each owns the piece of conductor its pads are on |
 | `nets[].pads` | Named points on the conductor: `at` (a point or `"$name"`), `r` (radius that counts as contact, default 1.5 mm) |
 | `nets[].kind` | `touch`, `signal`, `led`, `power`: a label |
+| `nets[].color` | Optional `"#rrggbb"` for the viewer's "colour by net" (default: one from a fixed palette) |
 | `nets[].max_ohm`, `current_ma`, `max_drop_v` | Optional limits, between the first pad and each other pad |
 | `nets[].fit` | `"xy"` or `"z"`: a test strip whose measured resistance gives the filament's resistivity (`--measured`) |
 | `loads[].through` | The path the current takes: `[net, from pad, to pad]` hops |

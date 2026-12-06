@@ -33,10 +33,14 @@ INCLUDE = re.compile(r"^\s*include\s*<([^>]+)>", re.M)
 
 
 def _assigned(src, name, seen):
-    """Is `name = ...` written in this file or one it includes? (-D does not reach files brought in with use.)"""
+    """Is `name = ...` written in this file or one it includes? (-D does not reach files brought in with use.)
+    Also True when an include cannot be read from here (a library on OpenSCAD's own search path): then there
+    is no telling, and a variable is only called unknown when that is certain."""
     src = Path(src).resolve()
-    if src in seen or not src.is_file():
+    if src in seen:
         return False
+    if not src.is_file():
+        return True
     seen.add(src)
     text = src.read_text(encoding="utf-8", errors="replace")
     if re.search(rf"(?<![\w$]){re.escape(name)}\s*=(?!=)", text):

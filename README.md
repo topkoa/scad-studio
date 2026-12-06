@@ -78,7 +78,7 @@ That shows the example (a box with a hinged lid).
 | **Print plates** | Every piece, quantities included, packed onto as few plates as possible: one folder per print job, grouped by filament, with a drawing. Each plate also as one 3MF file with the filaments named and coloured |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
 | **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
-| **Printed circuits** | For conductive filament: traces, touch pads, LED seats, screw terminals and pin headers for standard plugs. A solver works out each conductor's resistance from its real shape, finds opens and shorts, and tells you what current an LED will get. Test coupons turn multimeter readings into your filament's numbers |
+| **Printed circuits** | For conductive filament: traces, touch pads, LED seats, screw terminals and pin headers for standard plugs. A solver works out each conductor's resistance from its real shape, finds opens and shorts, and tells you what current an LED will get. The viewer colours each net. Test coupons turn multimeter readings into your filament's numbers |
 | **Part IDs** | A small engraved letter on each part, placed where it can't be seen once assembled, so look-alike parts don't get mixed up |
 | **Parts sheet** | A printable page: what to print (with pictures, quantities, filament), what to buy, filament weights, assembly steps. A shopping list by supplier with pack sizes and cost. Every part's outline at real size, to sort loose parts on |
 | **Assembly guide** | A picture for every step: the new parts pulled out in colour over what is built so far |
@@ -203,8 +203,7 @@ model made from the template they still work: the ones about the template's own 
 
 ## Roadmap
 
-Ideas, not promises: living hinges as a library part, nesting odd shapes when packing plates, and nets
-coloured in the viewer. Issues and pull requests welcome.
+Ideas, not promises: living hinges as a library part, and nesting odd shapes when packing plates. Issues and pull requests welcome.
 
 ## License
 
