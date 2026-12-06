@@ -28,6 +28,11 @@ def summary(f, root):
         else:
             where = f"{p.get('part', '?')} at {p.get('model_mm')} mm"
         lines.append(f'    {p.get("n")}. {where}: "{note}"')
+    for q in d.get("measurements", []):
+        a, b = q.get("from", {}), q.get("to", {})
+        note = (q.get("note") or "").strip()
+        lines.append(f"    M{q.get('n')}. measured {q.get('distance_mm')} mm from {a.get('part', '?')} at {a.get('model_mm')} "
+                     f"to {b.get('part', '?')} at {b.get('model_mm')}" + (f': "{note}"' if note else ""))
     return lines
 
 

@@ -20,7 +20,8 @@ output (or `/api/manifest`'s `export_error`) to see that the edit went through.
 
 What the page offers: orbit / pan / zoom, view buttons, joint sliders and animations (or, for models with
 control software, mode buttons, inputs and actuator bars), a pull-apart slider with assembly steps, a cut
-plane, part show / hide / see-through, and marks for Claude.
+plane, part show / hide / see-through, a two-click measuring tool, and marks for Claude (pins, boxed areas
+and measurements with notes: `marks` skill).
 
 ## For yourself: look before you report
 
@@ -31,6 +32,8 @@ plane, part show / hide / see-through, and marks for Claude.
   wait for `window.__view.ready`, then `window.__view.setJoint("lid_open", 60)`,
   `window.__view.setExplode(1)`, `window.__view.setStep(2)`, `window.__view.setCamera("front")`, and take a
   screenshot. Useful for checking explode vectors, steps and simulated behaviour, which renders can't show.
+  (In a scripted browser the page only draws a frame around a screenshot or an interaction: take one before
+  reading values that are updated per frame.)
 - Simulated state without a browser: `curl -s http://127.0.0.1:8770/api/state`.
 
 Front of the model is -Y: "front" view looks at the -Y face.

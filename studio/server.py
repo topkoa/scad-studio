@@ -72,10 +72,12 @@ def _clean(v, depth=0):
 def save_marks(feedback, raw, sender):
     """Check a /api/marks request and write it to out/feedback/; returns the JSON file's path (relative)."""
     data = json.loads(raw, parse_constant=_no_constant)
-    if not isinstance(data, dict) or not isinstance(data.get("pins"), list) or not data["pins"]:
+    if not isinstance(data, dict) or not isinstance(data.get("pins"), list) or not isinstance(data.get("measurements", []), list):
         raise ValueError("expected {pins: [...]}")
-    if len(data["pins"]) > 100:
-        raise ValueError("at most 100 pins")
+    if not data["pins"] and not data.get("measurements"):
+        raise ValueError("no pins and no measurements")
+    if len(data["pins"]) > 100 or len(data.get("measurements", [])) > 100:
+        raise ValueError("at most 100 pins and 100 measurements")
     if not all(isinstance(q, dict) and isinstance(q.get("n"), int) and not isinstance(q.get("n"), bool) for q in data["pins"]):
         raise ValueError("each pin needs a number")
     png = None
@@ -87,7 +89,7 @@ def save_marks(feedback, raw, sender):
         png = base64.b64decode(image[len(head):], validate=True)
         if len(png) > MARKS_MAX_PNG or not png.startswith(PNG_SIGNATURE):
             raise ValueError("picture is not a PNG")
-    keep = {k: _clean(data[k]) for k in ("page", "url", "context", "camera", "pins") if k in data}
+    keep = {k: _clean(data[k]) for k in ("page", "url", "context", "camera", "pins", "measurements") if k in data}
     with _marks_lock:
         feedback.mkdir(parents=True, exist_ok=True)
         if sum(1 for _ in feedback.iterdir()) >= MARKS_MAX_FILES:

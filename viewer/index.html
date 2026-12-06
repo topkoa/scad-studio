@@ -89,6 +89,7 @@
 
     <h2>Parts</h2>
     <div id="parts"></div>
+    <div id="measure_anchor"></div>
     <div id="marks_anchor"></div>
   </aside>
 </div>
@@ -98,6 +99,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { initMarks } from "/viewer/marks.js";
+import { initMeasure } from "/viewer/measure.js";
 
 const $ = id => document.getElementById(id);
 const view = $("view"), statusEl = $("status"), banner = $("banner");
@@ -376,14 +378,17 @@ function frame() {
     }
   }
   controls.update();
-  marks?.frame();
+  measure?.frame(); marks?.frame();
   renderer.render(scene, camera);
 }
 
-// ---------- marks for Claude ----------
+// ---------- measuring, and marks for Claude ----------
+const pickables = () => Object.values(parts).filter(p => !p.ghost && p.mesh.visible).map(p => ({ mesh: p.mesh, name: p.def.name, frame: "model" }));
+const measure = initMeasure({ THREE, renderer, scene, camera, view, anchor: $("measure_anchor"), pickables,
+                               poseMatrix: mesh => mesh.parent.parent.matrixWorld, onStart: () => marks?.stop() });
 const marks = initMarks({
   THREE, renderer, scene, camera, controls, view, anchor: $("marks_anchor"), page: "viewer",
-  pickables: () => Object.values(parts).filter(p => !p.ghost && p.mesh.visible).map(p => ({ mesh: p.mesh, name: p.def.name, frame: "model" })),
+  pickables, extra: measure, onMode: () => measure.stop(),
   context: () => ({
     model: M?.name, joints: Object.fromEntries(Object.entries(J).map(([k, v]) => [k, +v.toFixed(2)])),
     pull_apart: +$("explode").value, step: step ? { n: step, title: M.steps[step - 1].title } : null, cut: updateCut(),
@@ -393,7 +398,7 @@ const marks = initMarks({
 });
 
 // For scripted checks and screenshots (Playwright): window.__view.ready, .setJoint("lid_open", 60), .camera, .controls
-window.__view = { ready: false, camera, controls, parts, joints: J, setCamera,
+window.__view = { ready: false, camera, controls, parts, joints: J, setCamera, measure,
                   setJoint: (id, v) => { stopAnim(); J[id] = v; }, setExplode: v => { $("explode").value = v; }, setStep };
 
 // ---------- live updates from the server ----------

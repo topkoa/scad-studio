@@ -34,7 +34,8 @@ questions, writes the model, checks it, and gives you a link to the viewer.
 **3. Look, point, repeat.** In the viewer:
 
 - drag to orbit, scroll to zoom; move the sliders to open lids and turn joints
-- **Pull apart** shows an exploded view and assembly steps; **Cut through** slices the model open
+- **Pull apart** shows an exploded view and assembly steps; **Cut through** slices the model open;
+  **Measure** gives the distance between two spots you click
 - to ask for a change: press **Pin**, click the spot, type what you want, press **Send to Claude**, then
   send any message in the chat (even just "go"). Claude gets the exact coordinates and a picture.
 - or just say it in the chat: "make the walls 3 mm", "add a second screw hole"
@@ -60,6 +61,7 @@ That shows the example (a box with a hinged lid).
 |---|---|
 | **Live 3D viewer** | Orbit, joint sliders, animations, exploded view with assembly steps, cut plane, show / hide / see-through per part. Reloads when the model changes; shows the error and keeps the last good model when it doesn't build |
 | **Marks for Claude** | Pins and boxed areas with notes, saved with a picture. A hook hands them to Claude with your next message. Coordinates are OpenSCAD coordinates, so Claude goes straight to the geometry |
+| **Measuring** | Click two spots for the distance between them (snaps to corners). The number follows the joints, so you can read a gap with the lid open. Add "make this 90" and send it like a pin |
 | **Motion** | Hinges, slides, gears and linkages described in one manifest file; the viewer poses the parts |
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
 | **Design checks** | Real collision tests through every joint's travel, plus closed-mesh, single-body and fits-the-bed checks |
@@ -153,8 +155,7 @@ is left alone and listed for merging by hand. `model/`, `control/` and your docs
 
 ## Roadmap
 
-Print plates packed per job, hidden part-ID marks, tool-access checks, a parts sheet, and a measuring tool
-in the viewer.
+Print plates packed per job, hidden part-ID marks, tool-access checks, and a parts sheet.
 
 ## License
 

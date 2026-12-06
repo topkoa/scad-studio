@@ -50,7 +50,8 @@ parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
 
-The user clicks spots on the model, types a note on each and presses "Send to Claude". That writes
+The user clicks spots on the model (pins, boxed areas, or two-click measurements), types a note on each and
+presses "Send to Claude". That writes
 `out/feedback/marks-*.json` and a picture. A hook lists unhandled marks at the top of each user message. Handle
 them with the `marks` skill, then archive with `python -m studio.pending_marks --done all`. `model_mm` in a
 mark is an OpenSCAD model coordinate (parts are exported at rest and only posed by the viewer), so you can go

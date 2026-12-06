@@ -4,14 +4,17 @@
 // posed by the viewer, so that frame is the .scad model frame (model_mm), whatever the pose or explode; posed_mm is
 // where the spot is on screen right now.
 //
-// initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context })
+// initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context, extra, onMode })
 //   anchor:     panel element the "Mark spots" section goes after
 //   pickables:  () => [{ mesh, name, frame, ref? }]   the meshes a click can hit (not see-through); coordinates are
 //               reported in ref's local frame (default: the mesh's own), labelled with `frame`
 //   context:    () => object                     what the page is showing (joint values, explode, step, cut, ...)
-// returns { frame() }: call once per animation frame (moves the number labels, keeps pins a constant size)
+//   extra:      optional { count(), data(), text(), draw(g, w, h) }: measurements, sent and drawn along with the pins
+//   onMode:     optional mode => void          called when Pin or Box is switched on (to switch other click modes off)
+// returns { frame(), stop() }: call frame once per animation frame (moves the number labels, keeps pins a constant
+// size); stop() switches Pin / Box off
 
-export function initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context }) {
+export function initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context, extra, onMode }) {
   const css = document.createElement("style");
   css.textContent = `
   .mk-label { position:absolute; transform:translate(-50%, -135%); min-width:18px; padding:1px 5px; border-radius:9px; background:#ff2bd6;
@@ -49,6 +52,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
     mode = mode === m ? null : m;
     $("mk_pin").classList.toggle("mk-on", mode === "pin"); $("mk_box").classList.toggle("mk-on", mode === "box");
     renderer.domElement.style.cursor = mode ? "crosshair" : "";
+    if (mode) onMode?.(mode);
   }
   $("mk_pin").onclick = () => setMode("pin");
   $("mk_box").onclick = () => setMode("box");
@@ -176,12 +180,14 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
       page, url: location.pathname + location.search, context: context(),
       camera: { position: arr(camera.position), target: arr(controls.target) },
       pins: pins.map(({ obj, helper, label, input, ...rest }) => rest),
+      ...(extra?.count() ? { measurements: extra.data() } : {}),
     };
   }
   function text() {
     const d = payload();
     const lines = [`Marks from the 3D viewer (${page}). Coordinates: each part's own frame, mm.`];
     for (const p of d.pins) lines.push(`${p.n}. ${describe(p)}${p.note ? ` -- "${p.note}"` : ""}`);
+    if (extra?.count()) lines.push("Measurements (between the parts as posed):", ...extra.text());
     return lines.join("\n");
   }
   function screenshot() {
@@ -207,10 +213,11 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
       g.beginPath(); g.arc(x, y - 18, R, 0, 7); g.fill(); g.strokeStyle = "#000a"; g.lineWidth = 1.5; g.stroke();
       g.fillStyle = "#fff"; g.font = "bold 14px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(p.n), x, y - 17);
     }
+    extra?.draw(g, c.width, c.height);
     return c.toDataURL("image/png");
   }
   $("mk_send").onclick = async () => {
-    if (!pins.length) return status("Drop a pin first (Pin, then click a part).");
+    if (!pins.length && !extra?.count()) return status("Drop a pin first (Pin, then click a part).");
     status("Sending...");
     try {
       const body = JSON.stringify({ ...payload(), image: screenshot() });
@@ -220,7 +227,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
     } catch (e) { status("Not sent: " + e.message); }
   };
   $("mk_copy").onclick = async () => {
-    if (!pins.length) return status("Drop a pin first.");
+    if (!pins.length && !extra?.count()) return status("Drop a pin first.");
     const t = text();
     try { await navigator.clipboard.writeText(t); return status("Copied. Paste it to Claude."); } catch (e) {}
     const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "width:100%;height:120px;margin-top:6px";
@@ -242,5 +249,5 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
       if (vis) { p.label.style.left = `${(wp.x + 1) / 2 * w}px`; p.label.style.top = `${(1 - wp.y) / 2 * h}px`; }
     }
   }
-  return { frame };
+  return { frame, stop: () => { if (mode) setMode(mode); } };
 }

@@ -1,6 +1,6 @@
 ---
 name: marks
-description: Act on marks the user sent from the 3D viewer - pins and boxed areas on the model with notes, saved in out/feedback/. Use when the hook reports unhandled marks, or the user says they sent marks, pins or notes from the viewer.
+description: Act on marks the user sent from the 3D viewer - pins, boxed areas and measurements on the model with notes, saved in out/feedback/. Use when the hook reports unhandled marks, or the user says they sent marks, pins, measurements or notes from the viewer.
 ---
 
 # Marks from the viewer
@@ -15,6 +15,15 @@ description: Act on marks the user sent from the 3D viewer - pins and boxed area
   - `kind: "area"` — `parts[]` each with `model_min_mm` / `model_max_mm` (the box, per part), `note`.
   - `context` — what the viewer showed: joint values, pull-apart, assembly step, cut plane, hidden parts.
   - `posed_mm` is only where the spot was on screen (moved by pose and explode). Don't use it for geometry.
+- `measurements[]` (yellow lines M1, M2... in the picture; a file may hold only these, with no pins):
+  - `from` / `to` — each `part`, `model_mm`, `normal`, and `corner: true` when the click snapped to a corner
+    of the mesh (exact) rather than landing somewhere on a face (approximate).
+  - `distance_mm`, `delta_mm` [dx, dy, dz] — between the two spots **as posed** (the joint values in
+    `context`), pull-apart ignored. With all joints at rest this equals the distance between the two
+    `model_mm` points. `square_to_first_face_mm` is the gap measured straight out of the first face: use it
+    for wall thickness and clearances, where the two clicks are rarely exactly opposite each other.
+  - `note` — often a target: "make this 90", "should be 3". No note: the user is showing you a size, not
+    asking for a change; use it to understand the pins.
 
 ## 2. Find the geometry
 
@@ -29,6 +38,10 @@ description: Act on marks the user sent from the 3D viewer - pins and boxed area
 
 ## 3. Change it
 
+- A measurement with a target: find the `spec.scad` variable that sets that distance (the two ends tell you
+  which feature), work out the new value, and say which variable you changed. If the measured number does
+  not match what the variables say it should be, the user clicked something other than you think: look
+  at the picture before changing anything.
 - Do what each note asks, nothing more. Several pins may be one request ("these two holes closer together").
 - Notes are often terse ("too thin", "move up 5"). Directions are in model terms: up = +Z, front = -Y,
   right = +X, unless the picture shows they meant screen directions.
@@ -42,4 +55,5 @@ description: Act on marks the user sent from the 3D viewer - pins and boxed area
 3. `python -m studio.pending_marks --done all` (or `--done <file>` for the ones handled).
 4. Reply per pin, by number: what you changed, with the new value. Add a line to `docs/STATUS.md`.
 
-The viewer reloads by itself; the user's old pins stay on screen until they press Clear.
+The viewer reloads by itself; the user's old pins and measurements stay on screen until they press Clear
+(a measurement keeps its two model coordinates, so after a change its number may no longer sit on the surface).
