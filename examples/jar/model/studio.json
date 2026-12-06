@@ -1,0 +1,16 @@
+{
+  "name": "jar",
+  "description": "Example of printed threads: a pot with a threaded neck and a screw cap, modelled screwed home.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "jar", "label": "Pot", "color": "#d8b26e", "explode": [0, 0, 0], "print": {"up": [0, 0, 1]},
+     "note": "print upright: a thread lying down comes out oval"},
+    {"name": "cap", "label": "Cap", "color": "#6ea8d8", "parent": "jar", "explode": [0, 0, 30], "print": {"up": [0, 0, -1]},
+     "note": "print top down, thread upright"}
+  ],
+  "steps": [
+    {"title": "Screw the cap on", "text": "About three turns. If it binds, raise thread_fit by 0.1 and print the cap again.", "parts": ["jar", "cap"]}
+  ]
+}

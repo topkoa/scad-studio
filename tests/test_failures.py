@@ -82,3 +82,14 @@ def test_bad_manifest_is_refused_with_a_reason(variant, bad, needle):
     pr = variant(".")
     set_manifest(pr, bad)
     tool("doctor", project=pr).fails(needle)
+
+
+def test_threads_that_are_too_tight_or_out_of_step_collide(variant):
+    pr = variant("examples/jar")
+    scad = pr / "model" / "parts.scad"
+    tool("check", project=pr).ok()
+    edit(scad, "thread_fit = 0.35;", "thread_fit = -0.2;")
+    tool("check", project=pr).fails("overlap", "jar", "cap")
+    edit(scad, "thread_fit = -0.2;", "thread_fit = 0.35;")
+    edit(scad, "translate([0, 0, neck_z]) thread_cut(", "translate([0, 0, neck_z + 1.5]) thread_cut(")      # half a pitch out of step
+    tool("check", project=pr).fails("overlap")

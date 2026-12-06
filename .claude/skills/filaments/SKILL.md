@@ -84,6 +84,8 @@ is modelled in the shape it is printed in; say so to the user rather than faking
   object, which file gets which filament, how much height has filament changes, and advice when two
   materials in one object bond poorly.
 - `out/print/report.json` — the same as data.
+- For files that carry the filaments with them, pack plates (`plates` skill): each plate is also written as
+  one 3MF file with every part's filament as a named, coloured material.
 
 Tell the user, from the plan: how many filaments the print needs, which objects are multi-filament and that
 their files are loaded together as one object with several parts, and any advice lines. Fail-safe: a

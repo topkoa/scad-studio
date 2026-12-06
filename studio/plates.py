@@ -4,7 +4,9 @@
     python -m studio.plates --mix --slots 4    # multi-filament printer: objects in different filaments share a plate
     python -m studio.plates --gap 8 --margin 10
 
--> out/print/plates/plate-1/<filament>.stl    everything on plate 1 that prints in that filament, in place
+-> out/print/plates/plate-1/plate-1.3mf       the whole plate in one file: every piece in place, its parts grouped,
+                                              each part carrying its filament as a named, coloured material
+   out/print/plates/plate-1/<filament>.stl    the same plate as one STL per filament, in place
    out/print/plates/plates.md                 the plan: what is on each plate, in which filament
    out/print/plates/plates.svg                a drawing of the plates
    out/print/plates/plates.json               the same as data
@@ -18,15 +20,17 @@ Which pieces share a plate:
             does not use; works on a single-filament printer for single-filament objects)
   --mix     anything, as long as the plate needs no more than --slots different filaments
 
-To use a plate: open all the files in its folder at once and, when the slicer asks, load them as ONE object
-made of several parts. They keep their places. Then give each part (file) its filament. A plate with one
-file is just that file. Nothing here is specific to a printer or a slicer.
+To use a plate, either open its .3mf (plain 3MF, nothing slicer-specific: the pieces arrive in place with their
+parts grouped and coloured; check that each part got the filament its material names, since slicers differ in
+how much of that they take over), or open all its STL files at once and, when the slicer asks, load them as ONE
+object made of several parts, then give each part (file) its filament. A plate with one STL is just that file.
 """
 import json
 import shutil
 import sys
 
 from . import filaments as F
+from . import threemf
 from .export import export
 from .print_prep import prep
 from .project import Project, args
@@ -125,16 +129,19 @@ def build(pr, mix=False, slots=4, gap=6.0, margin=5.0, mix_settings=False, log=p
             x0, y0 = min(r[1] for r in rects), min(r[2] for r in rects)
             x1, y1 = max(r[1] + r[3][0] for r in rects), max(r[2] + r[3][1] for r in rects)
             ox, oy = cx - (x0 + x1) / 2, cy - (y0 + y1) / 2
-            by_fil, pieces = {}, []
+            by_fil, pieces, solids = {}, [], []
             for it, x, y, (w, h), turned in rects:
                 tx, ty = x + ox + w / 2, y + oy + h / 2            # centre of this piece on the bed
                 move = trimesh.transformations.translation_matrix([tx - cx, ty - cy, 0])
                 if turned:
                     move = move @ trimesh.transformations.rotation_matrix(np.pi / 2, [0, 0, 1], [cx, cy, 0])
+                inside = []
                 for part, fid, file in it["files"]:
                     t = trimesh.load_mesh(pr.out / "print" / file, process=False)
                     t.apply_transform(move)
                     by_fil.setdefault(fid, []).append(t)
+                    inside.append({"name": labels[part] if len(it["files"]) > 1 else it["label"], "material": fid or None, "mesh": t})
+                solids.append({"name": it["label"] + (f" {it['copy']}/{it['of']}" if it["of"] > 1 else ""), "parts": inside})
                 pieces.append({"object": it["object"], "label": it["label"], "copy": it["copy"], "of": it["of"], "turned": turned,
                                "x": round(tx - w / 2, 1), "y": round(ty - h / 2, 1), "w": round(w, 1), "h": round(h, 1), "z": it["z"],
                                "filaments": [fid for _, fid, _ in it["files"]], "weight_g": it["weight_g"], "settings": it["settings"]})
@@ -157,8 +164,12 @@ def build(pr, mix=False, slots=4, gap=6.0, margin=5.0, mix_settings=False, log=p
                 for b in pieces[i + 1:]:
                     assert a["x"] + a["w"] + gap <= b["x"] + 0.01 or b["x"] + b["w"] + gap <= a["x"] + 0.01 \
                         or a["y"] + a["h"] + gap <= b["y"] + 0.01 or b["y"] + b["h"] + gap <= a["y"] + 0.01, f"plate {n}: {a['label']} and {b['label']} overlap"
+            # the same plate as one 3MF file: every piece in place, its parts grouped, each with its filament as a material
+            used = sorted((f for f in files if f["filament"]), key=lambda f: (f["slot"] is None, f["slot"] or 0, f["label"]))
+            threemf.write(folder / f"plate-{n}.3mf", f"{m.get('name', 'model')}, plate {n}",
+                          {f["filament"]: {"name": f["label"], "color": f["color"]} for f in used}, solids)
             families = sorted({F.family(f["material"]) for f in files if f["material"]})
-            plates.append({"plate": n, "folder": f"plate-{n}", "files": files, "pieces": pieces, "height_mm": max(p["z"] for p in pieces),
+            plates.append({"plate": n, "folder": f"plate-{n}", "threemf": f"plate-{n}/plate-{n}.3mf", "files": files, "pieces": pieces, "height_mm": max(p["z"] for p in pieces),
                            "solid_weight_g": round(sum(p["weight_g"] for p in pieces), 1), "material_families": families,
                            "settings": [{"id": s, **classes.get(s, {})} for s in sorted({p["settings"] for p in pieces}) if s]})
             log(f"  plate {n}: {len(pieces)} piece(s), {len(files)} filament(s), {plates[-1]['height_mm']:g} mm tall")
@@ -206,11 +217,13 @@ def plan(m, r):
          + (f"Objects in different filaments share a plate, up to {r['slots']} filaments a plate." if r["mix"]
             else "Each plate holds objects that use the same filaments."), "",
          "![plates](plates.svg)", "",
-         "**To use a plate:** open all the files in its folder at once and, when the slicer asks, load them as one object made of "
-         "several parts. They keep their places: don't auto-arrange. Give each part (file) its filament. A plate with one file "
-         "is just that file.", ""]
+         "**To use a plate:** open its `.3mf` file: the pieces arrive in place, parts grouped, each part's material named after "
+         "its filament. Check each part got that filament (slicers differ in how much they take over) and don't auto-arrange. "
+         "Or use the STL files: open all of a plate's at once, load them as one object made of several parts, and give each "
+         "part (file) its filament.", ""]
     for p in r["plates"]:
-        L += [f"## Plate {p['plate']}", "", f"{len(p['pieces'])} piece(s), {p['height_mm']:g} mm tall, {p['solid_weight_g']:g} g if solid.", "",
+        L += [f"## Plate {p['plate']}", "", f"{len(p['pieces'])} piece(s), {p['height_mm']:g} mm tall, {p['solid_weight_g']:g} g if solid. "
+              f"One file: `{p['threemf']}`.", "",
               "| File | Filament | Material | Slot |", "|---|---|---|---|"]
         for f in p["files"]:
             L.append(f"| `{f['file']}` | {f['label']} | {f['material'] or '-'} | {f['slot'] if f['slot'] is not None else '-'} |")

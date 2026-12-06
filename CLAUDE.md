@@ -23,9 +23,9 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
   (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
   on faces) and `art/` (SVG and font files), `fasteners.scad` (holes for screws, heat-set inserts, nuts,
   magnets), `electrics.scad` (conductive traces, touch pads, terminals, pin headers), `mounts.scad` (board
-  standoffs, rails, latches, tie anchors), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
+  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
   from and its licence), `printed.json` (what has been printed). Project-owned, except the libraries
-  `art.scad`, `fasteners.scad`, `electrics.scad` and `mounts.scad`, which the template updates.
+  `art.scad`, `fasteners.scad`, `electrics.scad`, `mounts.scad` and `threads.scad`, which the template updates.
 - `control/` — control software, only for models driven by code (`logic` skill). Project-owned.
 - `studio/`, `viewer/`, `.claude/`, `docs/patterns/` — the tooling. Template-owned: fix bugs here if you must,
   but don't put project-specific things in them.
@@ -50,7 +50,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.mesh info F` / `prep F --source --license` / `skin PART --mesh NAME` | A mesh from elsewhere: look at it; repair, scale and record it in `model/mesh/`; after carving, find breakthroughs and thin walls |
 | `python -m studio.wiring` | Cables: cut lengths, routes that run through parts, slack across joints; wiring table in `out/wiring/` |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
-| `python -m studio.plates [--mix --slots N]` | Print files packed onto plates, one per print job: `out/print/plates/` with a plan and a drawing |
+| `python -m studio.plates [--mix --slots N]` | Print files packed onto plates, one per print job: `out/print/plates/` with a plan and a drawing; each plate as STLs per filament and as one 3MF with the filaments as materials |
 | `python -m studio.circuits [--measured NET=OHMS ...]` | Printed conductors: resistance of each net, opens, shorts, current in each load; resistivity from coupon readings |
 | `python -m studio.ids` | Suggest a hidden spot on each part for a small engraved ID (`art_id` in `art.scad`) |
 | `python -m studio.sheet [--outlines] [--builds N]` | Parts sheet in `out/sheet/`: what to print, what to buy, filament weights, assembly steps; shopping list `buy.md`; outlines at real size |
@@ -70,7 +70,7 @@ Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, 
 `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,
 `filaments`, `artwork`, `fasteners`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`,
 `parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`. Manifest reference: `docs/MANIFEST.md`.
-Recipes for hinges, linkages, fasteners, electronics bays, imported meshes, printed circuits, multi-filament
+Recipes for hinges, linkages, fasteners, printed threads, electronics bays, imported meshes, printed circuits, multi-filament
 and flexible parts, servos, lights, buttons, behaviours, first power-up, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
@@ -87,7 +87,8 @@ straight from the pin to the geometry in the part's module.
 - Units mm. Front faces -Y, top is +Z, +X is the model's right. Say which face you mean in these terms.
 - Every dimension is a named variable in `spec.scad`. No bare numbers in part modules.
 - Screws, threaded inserts, nuts and magnets: holes come from `fasteners.scad`, never hand-typed diameters;
-  each group of fasteners gets an `access` entry and a hardware line (`fasteners` skill).
+  each group of fasteners gets an `access` entry and a hardware line (`fasteners` skill). Printed threads
+  (M8 and up: caps, necks, knobs) come from `threads.scad`, rod and cutter at the same height.
 - One module per part, named like the part. `part = "assembly";` at the top of `parts.scad`, an `if / else if`
   dispatch at the bottom ending in `else assert(false, str("unknown part: ", part));`. Tools select a part
   with `-D part="name"`. The `assembly` branch draws everything, coloured and posed by the joint variables.

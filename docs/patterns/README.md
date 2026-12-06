@@ -13,6 +13,7 @@ Motion (no code needed):
 
 Joining parts:
 
+- [threads.md](threads.md) — printed screw threads: caps, necks, big bolts and nuts; fit, pitch, how to print them
 - [fasteners.md](fasteners.md) — screws, heat-set threaded inserts, nut traps, magnets: hole sizes, design rules, hardware list, tool access
 - [printed-circuits.md](printed-circuits.md) — conductive filament: traces, touch pads, LEDs, joining wires and plugs, measuring a filament
 
@@ -36,5 +37,5 @@ Control software:
 - [first-power-up.md](first-power-up.md) — the checklist before power, calibrating limits on the bench, starting at boot
 - [porting-firmware.md](porting-firmware.md) — when the target is an Arduino or other microcontroller
 
-Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts), `examples/controlbox/` (boards, cables, insertion), `examples/fit-test/` (clearance gauge), `examples/lightpad/` (printed wiring),
+Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts), `examples/controlbox/` (boards, cables, insertion), `examples/fit-test/` (clearance gauge), `examples/jar/` (printed threads), `examples/lightpad/` (printed wiring),
 `examples/waver/` (servo, button, light, two behaviours).

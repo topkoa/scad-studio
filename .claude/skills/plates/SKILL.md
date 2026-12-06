@@ -16,7 +16,10 @@ the `print` skill's), then lays every piece out: `"print": {"qty": n}` copies an
 
 Output in `out/print/plates/`:
 
-- `plate-N/<filament>.stl`: everything on plate N printed in that filament, already in place on the bed.
+- `plate-N/plate-N.3mf`: the whole plate in one file. Every piece in place, the parts of a multi-filament
+  object grouped, each part carrying its filament as a named, coloured material. Plain 3MF: nothing in it is
+  specific to a slicer.
+- `plate-N/<filament>.stl`: the same plate as one STL per filament, already in place on the bed.
 - `plates.md`: the plan. `plates.svg`: a drawing (front of the bed at the bottom). `plates.json`: data.
 
 ## Choosing the options: ask, don't assume the printer
@@ -39,7 +42,15 @@ Output in `out/print/plates/`:
 ## Telling the user how to use a plate
 
 Read `plates.md` and the drawing yourself first, then say per plate what is on it and which filament each
-file takes. The loading instruction matters and is the same in every slicer:
+part takes.
+
+The 3MF file is the easy way: open `plate-N.3mf`, and the plate arrives laid out, with each part's material
+named after its filament ("Blue PLA"). What the slicer does with those materials differs: the colours
+usually show, the filament assignment may or may not be taken over. So always say: check that each part has
+the filament its material names, and don't auto-arrange. This has not been tried in every slicer; if the
+user's slicer loads it wrong, fall back to the STL files and tell them which behaviour they saw.
+
+The STL way works everywhere, and the instruction is the same in every slicer:
 
 > Open all the files in the plate's folder at once. When the slicer asks whether to load them as a single
 > object with multiple parts, say yes. Don't auto-arrange. Then set each part's filament.

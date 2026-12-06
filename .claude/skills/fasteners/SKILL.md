@@ -1,6 +1,6 @@
 ---
 name: fasteners
-description: Join parts with real hardware - screws, heat-set threaded inserts, nut traps, magnets - using the fasteners library for correct hole sizes, then list the hardware to buy and prove a tool can reach every fastener. Use when the user wants parts screwed or bolted together, mentions heat-set or threaded inserts, nuts, bolts, M3 and the like, magnets, a removable lid or cover, or asks whether a screw can be reached.
+description: Join parts with real hardware - screws, heat-set threaded inserts, nut traps, magnets - using the fasteners library for correct hole sizes, then list the hardware to buy and prove a tool can reach every fastener. Also printed screw threads (a jar and its cap, a threaded neck, a knob on a stud, a big bolt and nut) from the threads library. Use when the user wants parts screwed or bolted together, mentions heat-set or threaded inserts, nuts, bolts, M3 and the like, magnets, a removable lid or cover, a screw cap, a threaded lid, neck or collar, printed threads, or asks whether a screw can be reached.
 ---
 
 # Fasteners
@@ -89,6 +89,21 @@ assembly order with `without`), not the declaration.
 3. Tell the user: the hardware to buy (sizes and counts), which hole sizes are typical values they should
    confirm against their inserts, and that a small test piece of one post is worth printing first.
 4. Add the assembly steps (`explode` skill) when fitting order matters: inserts before the lid goes on.
+
+## Printed threads
+
+Two printed parts that screw into each other (a cap on a jar, a knob on a stud): `model/threads.scad`, recipe
+`docs/patterns/threads.md`, example `examples/jar`. Only from M8 up; anything smaller gets a metal screw and an
+insert or nut as above.
+
+- `thread_rod(d, pitch, h)` in the `union()` of one part, `thread_cut(d, pitch, h, fit = 0.35, taper = 1)` in
+  the `difference()` of the other, **both translated to the same height** (one variable in `spec.scad`), so
+  the threads are in step. The parts are modelled screwed home; `studio.check` then proves the flanks clear.
+- Ask what it is for: a cap wants a coarse pitch (2 to 4 mm) and maybe `starts = 2..4` to close quickly; a
+  clamping thread wants a single start.
+- `fit` is a starting value. Say so, and offer a test pair (a 10 mm ring of each) before a long print.
+- Both parts print with the thread axis upright: set `"print": {"up": ...}` on each part.
+- Tell the user the viewer cannot show the screwing motion, only the parts home and pulled apart.
 
 Honest limits: the access check is a straight cylinder, so it knows nothing of a hand, an angled driver or
 a ball-end key; and it covers only the fasteners that were declared.
