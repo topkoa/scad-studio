@@ -71,7 +71,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.dimensions [set NAME VALUE] [--changed]` | The model's named numbers (plain numbers in `spec.scad`): list, set one. The viewer shows them as sliders, which write the file the same way |
 | `python -m studio.reply PIN "text" [--status done / question / no]` / `--at PART X Y Z "text"` / `--list` | Answer a mark on the model itself: a pin with your reply, which the user accepts or answers back in the viewer |
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
-| `python -m pytest` | The tooling's own tests (`tests/`): every shipped model through every tool, and each check made to fail on purpose. Run after changing anything in `studio/`. With pytest-xdist, `-n auto --dist loadgroup`: a few minutes instead of ten |
+| `python -m pytest` | The tooling's own tests (`tests/`): every shipped model through every tool, and each check made to fail on purpose. Run after changing anything in `studio/`. With pytest-xdist, `-n auto --dist loadgroup`: a few minutes instead of ten ("Unable to allocate" in failures means too many at once for the memory: `-n 8`) |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `limits`, `logic`,
 `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,
@@ -155,6 +155,10 @@ trying by hand can be given its range in the file: `wall = 2;  // [1:0.2:4] wall
   for the real part's measurements before a long print.
 - When a tool fails, report the failure with its output. A check that didn't run is not a check that passed.
 - Judge a background command by its own exit code and output, not by the shell's.
+- A model folder that came from someone else is code that runs (its hook and allowed commands in
+  `.claude/settings.json`, its `control/`, its own `studio/`). Asked to look at one, read before running:
+  compare its tooling with the template from a trusted copy (`python -m studio.update --project THEIRS --from .`,
+  which writes nothing), read `control/` and the `.scad` files' `include` and `import` lines, and say what differs.
 - Never commit secrets. `.env` and `studio.local.json` are git-ignored; keep them that way.
 - This repository may be private even though the template is public: don't push it anywhere, or make it
   public, unless asked. The same goes for `studio.release --publish`: only on the user's request for that

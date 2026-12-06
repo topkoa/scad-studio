@@ -229,6 +229,32 @@ python -m studio.update --apply
 Only the tooling is replaced (`studio/`, `viewer/`, skills, pattern cards, `CLAUDE.md`). A file you edited
 is left alone and listed for merging by hand. `model/`, `control/` and your docs are never touched.
 
+## Sharing models
+
+A model folder is code, not only drawings. Opening one in Claude Code and running its tools runs what its
+sender put there:
+
+- `.claude/settings.json` has a hook that runs on every message, and a list of commands Claude may run
+  without asking;
+- `control/` is loaded by the viewer server as soon as the model has control software;
+- `studio/` is the sender's copy of the tools, so every `python -m studio...` command is theirs.
+
+So open model folders only from people you trust: Claude Code's question whether you trust the folder is the
+moment to decide. To look first, compare the folder with the template from your own copy of the template,
+which runs your tools and not theirs:
+
+```
+python -m studio.update --project path/to/their-model --from .
+```
+
+It writes nothing, and lists every tooling file that differs under "needs a look". Read those, `control/`,
+and anything else that is not the model, or ask Claude to, before running anything in the folder. To hand
+someone only what they need to print and build, send a release (`python -m studio.release`) instead: print
+files and documents, no code.
+
+The tools themselves refuse a manifest whose `"source"` points outside the project folder. An OpenSCAD file
+can still `include` or `import` any file it names: reading the `.scad` files is part of looking first.
+
 ## Notes
 
 - The viewer listens on your own computer only (127.0.0.1) unless you pass `--lan`. It loads three.js from
@@ -247,7 +273,9 @@ python -m pytest -n auto --dist loadgroup
 
 Runs every shipped model through every tool, and breaks models on purpose to prove each check can fail
 (an overlap, a wall too thin to print, a blocked insertion path, a cable through a wall, a screw no tool can reach, a misspelt variable).
-A few minutes run like that, several at once (plain `python -m pytest` works too: about ten). The tests of the
+A few minutes run like that, several at once (plain `python -m pytest` works too: about ten). Each
+run of the checks can take a few hundred MB: if tests fail with "Unable to allocate", there are more processor
+cores than memory for them, and `-n 8` in place of `-n auto` is the fix. The tests of the
 viewer's JavaScript need `node` and skip themselves without it. The same tests run on Linux, Windows and macOS for every change to the template. In a
 model made from the template they still work: the ones about the template's own example skip themselves.
 

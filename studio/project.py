@@ -33,6 +33,8 @@ class Project:
         except ValueError as e:
             raise ManifestError(f"model/studio.json is not valid JSON: {e}") from None
         validate(m)
+        for part in [None, *m["parts"]]:                    # a source outside the project is refused here, before any tool runs
+            self.source(m, part)
         return m
 
     def resolved(self):
@@ -43,7 +45,14 @@ class Project:
         return json.loads(p.read_text(encoding="utf-8"))
 
     def source(self, m, part=None):
-        return self.root / ((part or {}).get("source") or m.get("source", "model/parts.scad"))
+        """The .scad file a part (or the model) is built from. It has to be inside the project folder: a manifest
+        that came with someone else's model must not point OpenSCAD at other files on this computer."""
+        given = (part or {}).get("source") or m.get("source", "model/parts.scad")
+        who = f'part {part.get("name")!r}' if part and part.get("source") else "the model"
+        _need(isinstance(given, str), f'"source" of {who} must be a file name, not {given!r}')
+        f = (self.root / given).resolve()
+        _need(f.is_relative_to(self.root), f'"source" of {who} is outside the project folder: {given!r}')
+        return f
 
 
 def follow(c, x):

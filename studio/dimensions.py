@@ -40,7 +40,12 @@ def source(root):
         m = json.loads((root / "model" / "studio.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None, set()
-    f = root / m.get("source", "model/parts.scad")
+    given = m.get("source", "model/parts.scad") if isinstance(m, dict) else None
+    if not isinstance(given, str):
+        return None, set()
+    f = (root.resolve() / given).resolve()
+    if not f.is_relative_to(root.resolve()):                # never read, and above all never write, outside the project
+        return None, set()
     skip = {m.get("selector", "part"), *m.get("joints", {}), *(a.get("id") for a in m.get("actuators", [])), *m.get("defines", {})}
     return (f if f.exists() else None), skip
 

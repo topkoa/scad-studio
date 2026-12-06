@@ -12,7 +12,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | Field | Meaning |
 |---|---|
 | `name`, `description` | Shown in the viewer. A `name` of `hinged-box` marks an untouched template |
-| `source` | The `.scad` file with the part dispatch. Default `model/parts.scad` |
+| `source` | The `.scad` file with the part dispatch. Default `model/parts.scad`. Inside the project folder: a path that leaves it is refused |
 | `selector` | The OpenSCAD variable that picks a part. Default `part` |
 | `assembly` | Selector value that draws the whole model, for renders. Default `assembly` |
 | `defines` | Extra OpenSCAD variables set on every run, e.g. `{"detail": 2}` |
@@ -62,7 +62,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `flexure` | `true` for a strip that bends (a living hinge), drawn as a stiff link: left out of the collision test and the wall-thickness check. The parts it joins are still checked against each other |
 | `print` | `false`, or options for `studio.print_prep`: `up`, `qty`, `mirror`, `material`, `settings` (a name from `print_settings`) |
 | `supplier`, `price`, `pack`, `url`, `status` | On a bought part: shopping details (see `buy`) |
-| `source`, `select`, `defines` | Per-part overrides: another `.scad` file, another selector value, extra variables |
+| `source`, `select`, `defines` | Per-part overrides: another `.scad` file (inside the project folder), another selector value, extra variables |
 
 ## Filaments
 

@@ -18,31 +18,37 @@ def pending(root):
     return sorted(fb.glob("marks-*.json")) if fb.exists() else []
 
 
+def one(text, limit=2000):
+    """Text from a marks file on one line. The hook's output is read by Claude as a list of what the user sent:
+    a note with line breaks in it must not be able to look like further lines of that list."""
+    return " ".join(str(text).split())[:limit]
+
+
 def summary(f, root):
     d = json.loads(f.read_text(encoding="utf-8"))
     rel = f.relative_to(root).as_posix()
-    lines = [f"- {rel} (sent {d.get('received', '?')}" + (f", picture {d['picture']}" if d.get("picture") else "") + ")"]
+    lines = [f"- {rel} (sent {one(d.get('received', '?'), 40)}" + (f", picture {one(d['picture'], 200)}" if d.get("picture") else "") + ")"]
     for p in d.get("pins", []):
-        note = (p.get("note") or "").strip() or "(no note)"
+        note = one(p.get("note") or "") or "(no note)"
         if p.get("kind") == "area":
-            where = "area over " + ", ".join(q.get("name", "?") for q in p.get("parts", []))
+            where = "area over " + ", ".join(one(q.get("name", "?"), 60) for q in p.get("parts", []))
         else:
-            where = f"{p.get('part', '?')} at {p.get('model_mm')} mm"
+            where = f"{one(p.get('part', '?'), 60)} at {one(p.get('model_mm'), 80)} mm"
             feature = p.get("feature") or {}
             if feature.get("text"):                    # what the pin is on, as the viewer recognised it (viewer/features.js)
-                where += f", on: {str(feature['text'])[:200]}"
-        lines.append(f'    {p.get("n")}. {where}: "{note}"')
+                where += f", on: {one(feature['text'], 200)}"
+        lines.append(f'    {one(p.get("n"), 8)}. {where}: "{note}"')
     for q in d.get("measurements", []):
         a, b = q.get("from", {}), q.get("to", {})
-        note = (q.get("note") or "").strip()
-        on = lambda e: f" ({str(e['feature']['text'])[:120]})" if (e.get("feature") or {}).get("text") else ""
-        line = (f"    M{q.get('n')}. measured {q.get('distance_mm')} mm from {a.get('part', '?')} at {a.get('model_mm')}{on(a)} "
-                f"to {b.get('part', '?')} at {b.get('model_mm')}{on(b)}")
+        note = one(q.get("note") or "")
+        on = lambda e: f" ({one(e['feature']['text'], 120)})" if (e.get("feature") or {}).get("text") else ""
+        line = (f"    M{one(q.get('n'), 8)}. measured {one(q.get('distance_mm'), 20)} mm from {one(a.get('part', '?'), 60)} at "
+                f"{one(a.get('model_mm'), 80)}{on(a)} to {one(b.get('part', '?'), 60)} at {one(b.get('model_mm'), 80)}{on(b)}")
         if q.get("between_features"):                  # the size between the two features, wherever on them the clicks fell
-            line += f"; {q['between_features']} {q.get('between_features_mm')} mm"
+            line += f"; {one(q['between_features'], 60)} {one(q.get('between_features_mm'), 20)} mm"
         t = q.get("target") or {}
         if t.get("want_mm") is not None:
-            line += f"; SHOULD BE {t['want_mm']} mm {t.get('what', '')} (now {t.get('now_mm')})"
+            line += f"; SHOULD BE {one(t['want_mm'], 20)} mm {one(t.get('what', ''), 60)} (now {one(t.get('now_mm'), 20)})"
         lines.append(line + (f': "{note}"' if note else ""))
     return lines
 
@@ -56,6 +62,11 @@ def main(argv):
     if "--done" in argv:
         which = argv[argv.index("--done") + 1:] or ["all"]
         files = pending(root) if which == ["all"] else [(root / w).resolve() for w in which if not w.startswith("--")]
+        mine = (root / "out" / "feedback").resolve()
+        other = [f for f in files if f.parent != mine or not (f.name.startswith("marks-") and f.suffix == ".json")] if which != ["all"] else []
+        if other:                                           # this moves files: only a set of marks, only from where they are kept
+            print("not a set of marks in out/feedback/: " + ", ".join(str(f) for f in other), file=sys.stderr)
+            return 2
         done = root / "out" / "feedback" / "done"
         done.mkdir(parents=True, exist_ok=True)
         for f in files:
@@ -75,7 +86,7 @@ def main(argv):
               "not right yet, or they answered your question. Handle each, then answer it again with "
               '`python -m studio.reply <id> "..."` (`marks` skill):')
         for t in answered[:12]:
-            print("- " + line(t))
+            print("- " + one(line(t)))
     try:
         from .dimensions import changed
         moved = changed(root, tell=True)
@@ -83,7 +94,7 @@ def main(argv):
         moved = []
     if moved:
         print("[scad-studio] The user changed dimensions with the viewer's sliders (the model file is already changed; "
-              "this is said once): " + "; ".join(f"{r['id']} {r['from']:g} -> {r['to']:g}" for r in moved[:30])
+              "this is said once): " + "; ".join(f"{one(r['id'], 60)} {r['from']:g} -> {r['to']:g}" for r in moved[:30])
               + ". Take these as theirs: do not put them back. Run `python -m studio.check` before building on them.")
     if not files:
         return 0

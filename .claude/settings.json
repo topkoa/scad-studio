@@ -10,6 +10,7 @@
       "Bash(python -m studio.pending_marks:*)",
       "Bash(python -m studio.changes:*)",
       "Bash(python -m studio.reply:*)",
+      "Bash(python -m studio.dimensions:*)",
       "Bash(python -m studio.art:*)",
       "Bash(python -m studio.sheet:*)",
       "Bash(python -m studio.plates:*)",
