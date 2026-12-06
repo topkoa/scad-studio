@@ -66,7 +66,8 @@ That shows the example (a box with a hinged lid).
 | **Print prep** | Bed-ready STLs with the best orientation picked, and a report |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
 | **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `filaments`, `artwork`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Template updates** | A model made from the template months ago can pull in the newer tools and skills with one command. Files you changed are never overwritten; your model is never touched |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `filaments`, `artwork`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
 | **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
@@ -122,10 +123,24 @@ Tools, if you want to run them yourself (all take `--project DIR`):
 | `python -m studio.check` | collisions and printability |
 | `python -m studio.print_prep` | print files in `out/print/` |
 | `python -m studio.sim.run --seconds 5` | run control code without the viewer |
+| `python -m studio.update` | show what is newer in the template (`--apply` to take it) |
 
 `pip install -r requirements.txt` is needed only for `check` and `print_prep`.
 
 Reference: [docs/MANIFEST.md](docs/MANIFEST.md).
+
+## Keeping a model up to date with the template
+
+Your model repository is a copy, so it does not follow this template by itself. To take newer tools and
+skills, ask Claude to "update the template", or:
+
+```
+python -m studio.update            # shows what would change
+python -m studio.update --apply
+```
+
+Only the tooling is replaced (`studio/`, `viewer/`, skills, pattern cards, `CLAUDE.md`). A file you edited
+is left alone and listed for merging by hand. `model/`, `control/` and your docs are never touched.
 
 ## Notes
 
@@ -138,8 +153,8 @@ Reference: [docs/MANIFEST.md](docs/MANIFEST.md).
 
 ## Roadmap
 
-Print plates packed per job, hidden part-ID marks, tool-access checks, a parts sheet, a measuring tool in
-the viewer, and a script to pull template updates into an existing model repository.
+Print plates packed per job, hidden part-ID marks, tool-access checks, a parts sheet, and a measuring tool
+in the viewer.
 
 ## License
 
