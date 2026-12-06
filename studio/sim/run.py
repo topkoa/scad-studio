@@ -25,6 +25,8 @@ def main():
     a = ap.parse_args()
     pr = Project(a.project)
     m = pr.manifest()                      # joint origins are not needed to run the code, so no export is needed
+    if any(isinstance(j.get(k), str) for j in m.get("joints", {}).values() for k in ("min", "max", "rest")):
+        m = pr.resolved()                  # ...unless a joint's limits come from the model
     if not m.get("control"):
         print('model/studio.json has no "control" section: nothing to run', file=sys.stderr)
         return 1

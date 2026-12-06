@@ -71,12 +71,12 @@ That shows the example (a box with a hinged lid).
 | **Mounts and wiring** | A library of board standoffs, rails, card guides, snap latches and tie anchors. Cable routes with cut lengths, a check that no route runs through plastic, the slack a cable across a hinge needs, and a wiring table |
 | **Imported meshes** | Build on a downloaded STL or a scan: repaired, scaled, its source and licence on record, and a check that hollowing it did not break through the skin |
 | **Fasteners** | A library of correct holes for screws, heat-set threaded inserts, nut traps and magnets (M2 to M6). The hardware to buy is counted from the model |
-| **Living hinges** | Parts printed flat in one piece and folded on a thin strip. The viewer folds it, and the checks prove the gap is wide enough to close |
+| **Flexures** | Living hinges: parts printed flat in one piece and folded on a thin strip; the viewer folds it, and the checks prove the gap is wide enough to close. Flat springs and snap hooks: the model works out how far the plastic may bend, stops the build when it is asked for more, and gives the joint its travel |
 | **Printed threads** | Screw caps, threaded necks, big bolts and nuts: a rod and its matching hole with the clearance you choose, and the collision check proves they mesh. A screw joint unscrews them in the viewer |
 | **Print prep** | Bed-ready STLs with the best orientation picked, a report, and a list of parts that need particular print settings |
 | **Print progress** | Remembers what you printed and tells you which parts a later design change means printing again |
 | **Fit test** | A gauge and plug that find the clearances your printer and filament really need, before a long print |
-| **Print plates** | Every piece, quantities included, packed onto as few plates as possible: one folder per print job, grouped by filament, with a drawing. Each plate also as one 3MF file with the filaments named and coloured |
+| **Print plates** | Every piece, quantities included, packed by their real outlines (a small piece goes inside a ring or in the crook of an L) onto as few plates as it can: one folder per print job, grouped by filament, with a drawing. Each plate also as one 3MF file with the filaments named and coloured |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
 | **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
 | **Printed circuits** | For conductive filament: traces, touch pads, LED seats, screw terminals and pin headers for standard plugs. A solver works out each conductor's resistance from its real shape, finds opens and shorts, and tells you what current an LED will get. The viewer colours each net. Test coupons turn multimeter readings into your filament's numbers |
@@ -105,6 +105,8 @@ Measure between two clicks, with the numbers sent to Claude along with your note
 | Printed wiring coloured by net | Pieces packed onto print plates |
 | ![A screw cap turning off a pot](docs/img/jar.gif) | ![Two trays folding shut on a thin strip](docs/img/clamshell.gif) |
 | Printed threads, unscrewed by a screw joint | A living hinge folding |
+| ![A button pressed into its frame against a zigzag spring](docs/img/pushbutton.gif) | ![Two plates: small pieces inside a ring and in the crook of an L](docs/img/plates-nested.svg) |
+| A button on a printed spring: its travel is what the plastic can take | Packing by outline (a test model, not one of the examples) |
 
 ## Three kinds of model
 
@@ -113,7 +115,7 @@ Not everything moves. The template handles each case without the others getting 
 | | Example | What it adds |
 |---|---|---|
 | **Static** | [examples/bracket](examples/bracket), [examples/enclosure](examples/enclosure) (a lid screwed into heat-set inserts), [examples/controlbox](examples/controlbox) (boards on standoffs and in card guides, cable routes), [examples/fit-test](examples/fit-test) (a clearance gauge), [examples/jar](examples/jar) (a pot and screw cap: printed threads), [examples/lightpad](examples/lightpad) and [examples/coupons](examples/coupons) (conductive filament) | parts only |
-| **Moving** | [model/](model) (the hinged box), [examples/clamshell](examples/clamshell) (two trays on a living hinge, printed flat, folded shut) | joints, sliders, animations |
+| **Moving** | [model/](model) (the hinged box), [examples/clamshell](examples/clamshell) (two trays on a living hinge, printed flat, folded shut), [examples/pushbutton](examples/pushbutton) (a button on a printed spring, in one piece) | joints, sliders, animations |
 | **Software-driven** | [examples/waver](examples/waver) | `control/` code, actuators, inputs, lights, a simulator |
 
 ```
@@ -138,7 +140,7 @@ model/fasteners.scad   holes for screws, heat-set inserts, nuts and magnets
 model/electrics.scad   conductive traces, touch pads, terminals, pin headers
 model/mounts.scad      board standoffs, rails, card guides, snap latches, tie anchors
 model/threads.scad     printed screw threads: a threaded rod or neck and the matching hole
-model/flexures.scad    living hinge: a thin strip that bends, printed in one piece with the parts it joins
+model/flexures.scad    living hinge, flat spring, and the sums for how far a printed arm may bend
 model/mesh/            meshes from elsewhere, with where each came from and its licence
 control/               control software (only for software-driven models)
 docs/SPEC.md           the design brief        docs/STATUS.md   the design log
@@ -218,7 +220,7 @@ model made from the template they still work: the ones about the template's own 
 
 ## Roadmap
 
-Ideas, not promises: nesting odd shapes when packing plates, more flexures (snap arms, springs). Issues and pull requests welcome.
+Ideas, not promises: turning pieces by any angle when packing plates, drawing a flexure bent instead of stiff. Issues and pull requests welcome.
 
 ## License
 

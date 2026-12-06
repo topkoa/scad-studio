@@ -1,0 +1,26 @@
+{
+  "name": "pushbutton",
+  "description": "Example of a flat spring: a button sprung in its frame, printed flat in one piece. The joint's travel comes from what the spring can take.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "filaments": {
+    "tough": {"label": "PETG", "material": "PETG", "color": "#c9ced6",
+              "notes": "a spring needs a filament that bends and comes back: PETG, nylon, polypropylene. PLA works for a few presses, then creeps or cracks"}
+  },
+  "parts": [
+    {"name": "frame", "label": "Frame", "filament": "tough", "explode": [0, 0, 0], "print": {"up": [0, 0, 1]},
+     "note": "print flat as modelled: the spring's bars must lie in the layers"},
+    {"name": "spring", "label": "Spring", "filament": "tough", "print_with": "frame", "flexure": true,
+     "color": "#33363b", "explode": [0, 0, 0]},
+    {"name": "button", "label": "Button", "filament": "tough", "print_with": "frame", "parent": "frame",
+     "color": "#d86e6e", "explode": [0, 0, 0],
+     "joint": {"id": "press", "type": "prismatic", "axis": [0, 1, 0]}}
+  ],
+  "joints": {
+    "press": {"label": "Press the button", "min": 0, "max": "$travel", "rest": 0, "unit": "mm"}
+  },
+  "animations": [
+    {"name": "Press and let go", "loop": true, "keys": [{"t": 0, "press": 0}, {"t": 0.4, "press": "$travel"}, {"t": 0.8, "press": 0}, {"t": 2, "press": 0}]}
+  ]
+}

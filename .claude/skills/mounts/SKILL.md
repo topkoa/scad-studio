@@ -27,7 +27,7 @@ whether it must come out again.
 | Locating pegs | something else holds it down (a lid, a latch) | `standoff(..., kind = "pin")` |
 | Card guides | a board standing on edge, slid in | two `card_guide` on facing walls |
 | Rails | a board lying flat, slid in from one end | two `card_rail`, slots facing |
-| Snap latch | tool-free; one or two removals | `snap_latch` over the board's edge, pegs under it |
+| Snap latch | tool-free; one or two removals | `snap_latch` over the board's edge, pegs under it. Check it bends without breaking: `beam_strain` and `flex_check` in `flexures.scad` (`docs/patterns/springs.md`) |
 
 ## 3. Model it
 

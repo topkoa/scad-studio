@@ -59,6 +59,18 @@ Recipe: `docs/patterns/living-hinge.md`; library `model/flexures.scad`; example 
 - Ask what filament it is for. Say plainly that PLA cracks, and that the strip's print lines must run across
   the hinge line.
 
+## A spring, or an arm that bends (a sprung button, a snap hook)
+
+Recipe: `docs/patterns/springs.md`; library `model/flexures.scad`; example `examples/pushbutton`.
+
+- The spring (`flat_spring`) is its own part: `"print_with"` its neighbour, `"flexure": true`, no joint. The
+  part it pushes gets an ordinary joint whose `max` is `"$travel"`, printed by the model from
+  `flat_spring_travel(...)`: how far the plastic lets it go.
+- Any arm that must bend (a snap hook, a detent): work out `beam_strain(length, t, deflect)` and put
+  `flex_check("what", strain, material)` in the model. It stops the build when the plastic is asked for more
+  than it takes. Ask what filament it is for; the figures are typical ones, so say to print one and try it.
+- A plastic spring left loaded takes a set: design it to rest unloaded.
+
 ## Animations
 
 `"animations": [{"name": "Open and close", "loop": true,

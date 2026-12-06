@@ -23,7 +23,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
   (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
   on faces) and `art/` (SVG and font files), `fasteners.scad` (holes for screws, heat-set inserts, nuts,
   magnets), `electrics.scad` (conductive traces, touch pads, terminals, pin headers), `mounts.scad` (board
-  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `flexures.scad` (living hinge), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
+  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `flexures.scad` (living hinge, flat spring, how far plastic may bend), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
   from and its licence), `printed.json` (what has been printed). Project-owned, except the libraries
   `art.scad`, `fasteners.scad`, `electrics.scad`, `mounts.scad`, `threads.scad` and `flexures.scad`, which the
   template updates.
@@ -33,7 +33,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 - `tests/` — tests of the tooling (template-owned). A change to `studio/` is not done until `python -m pytest`
   passes; a new check gets a test that makes it fail.
 - `examples/` — small complete models: one per tier (static, moving, software-driven) and one per library
-  (fasteners, mounts and cables, printed circuits, a fit-test gauge). Read them before inventing a structure.
+  (fasteners, mounts and cables, printed circuits, printed threads, flexures, a fit-test gauge). Read them before inventing a structure.
 - `out/`, `renders/` — generated, git-ignored.
 
 ## Tools (run from the project folder; all take `--project DIR`)
@@ -51,7 +51,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.mesh info F` / `prep F --source --license` / `skin PART --mesh NAME` | A mesh from elsewhere: look at it; repair, scale and record it in `model/mesh/`; after carving, find breakthroughs and thin walls |
 | `python -m studio.wiring` | Cables: cut lengths, routes that run through parts, slack across joints; wiring table in `out/wiring/` |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
-| `python -m studio.plates [--mix --slots N]` | Print files packed onto plates, one per print job: `out/print/plates/` with a plan and a drawing; each plate as STLs per filament and as one 3MF with the filaments as materials |
+| `python -m studio.plates [--mix --slots N] [--boxes]` | Print files packed by their real outlines onto plates, one per print job: `out/print/plates/` with a plan and a drawing; each plate as STLs per filament and as one 3MF with the filaments as materials |
 | `python -m studio.circuits [--measured NET=OHMS ...]` | Printed conductors: resistance of each net, opens, shorts, current in each load; resistivity from coupon readings |
 | `python -m studio.ids` | Suggest a hidden spot on each part for a small engraved ID (`art_id` in `art.scad`) |
 | `python -m studio.sheet [--outlines] [--builds N]` | Parts sheet in `out/sheet/`: what to print, what to buy, filament weights, assembly steps; shopping list `buy.md`; outlines at real size |
@@ -71,7 +71,7 @@ Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, 
 `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,
 `filaments`, `artwork`, `fasteners`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`,
 `parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`. Manifest reference: `docs/MANIFEST.md`.
-Recipes for hinges, living hinges, linkages, fasteners, printed threads, electronics bays, imported meshes, printed circuits, multi-filament
+Recipes for hinges, living hinges, springs and snap hooks, linkages, fasteners, printed threads, electronics bays, imported meshes, printed circuits, multi-filament
 and flexible parts, servos, lights, buttons, behaviours, first power-up, firmware: `docs/patterns/`.
 
 ## Marks from the viewer

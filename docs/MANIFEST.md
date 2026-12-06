@@ -18,7 +18,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `defines` | Extra OpenSCAD variables set on every run, e.g. `{"detail": 2}` |
 | `bed` | Printer bed `[x, y, z]` mm |
 | `parts` | List of parts (below). Required |
-| `joints` | `{id: {"min", "max", "rest", "label", "unit"}}`. Degrees for revolute and screw, mm for prismatic. `"driven": true` = set by `model/kinematics.js`, no slider |
+| `joints` | `{id: {"min", "max", "rest", "label", "unit"}}`. Degrees for revolute and screw, mm for prismatic. `min`, `max` and `rest` may be `"$name"` (a travel the model works out, such as a spring's). `"driven": true` = set by `model/kinematics.js`, no slider |
 | `coupled` | `[{"joint", "from", "ratio", "offset"}]`: joint = from x ratio + offset |
 | `kinematics` | `true` to load `model/kinematics.js` (`export function derive(joints, manifest)`) |
 | `animations` | `[{"name", "loop", "keys": [{"t": seconds, "<joint>": value, ...}]}]` |

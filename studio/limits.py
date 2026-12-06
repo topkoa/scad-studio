@@ -82,10 +82,11 @@ def limits(pr, beyond=0.0, steps=48, only=None, log=print):
                     stop = {"at": round(bad, 2), "a": h[0], "b": h[1], "mm3": round(h[2], 2)}
                     break
                 good = v
-            ends.append((round(good, 2), stop))
+            ends.append((good, stop))
         (cmin, smin), (cmax, smax) = ends
+        ok = cmin <= lo + 1e-6 and cmax >= hi - 1e-6            # judged before rounding: a limit need not be a round number
+        cmin, cmax = round(cmin, 2), round(cmax, 2)
         row.update(clear=[cmin, cmax], stop_min=smin, stop_max=smax)
-        ok = cmin <= lo + 1e-6 and cmax >= hi - 1e-6
         text = f"{jid}: declared {lo:g} to {hi:g}{unit and ' ' + unit}, clear {cmin:g} to {cmax:g}"
         for name, s, declared in (("low", smin, lo), ("high", smax, hi)):
             if s:

@@ -73,9 +73,11 @@ def validate(m):
     _need(isinstance(joints, dict), '"joints" must be an object')
     for jid, j in joints.items():
         _need(NAME.match(jid), f"joint id {jid!r} must be lower_snake_case (it is also an OpenSCAD variable)")
-        _need(isinstance(j, dict) and isinstance(j.get("min"), (int, float)) and isinstance(j.get("max"), (int, float))
-              and j["min"] <= j["max"], f"joint {jid}: needs numeric min <= max")
-        _need(j["min"] <= j.get("rest", j["min"]) <= j["max"], f"joint {jid}: rest must lie within min..max")
+        _need(isinstance(j, dict) and _num(j.get("min")) and _num(j.get("max")) and _num(j.get("rest", 0)),
+              f'joint {jid}: needs "min" and "max" as numbers (or "$name" values the model prints)')
+        if not any(isinstance(j.get(k), str) for k in ("min", "max", "rest")):      # "$name" limits are checked once the model has filled them in
+            _need(j["min"] <= j["max"], f"joint {jid}: needs numeric min <= max")
+            _need(j["min"] <= j.get("rest", j["min"]) <= j["max"], f"joint {jid}: rest must lie within min..max")
     for p in parts:
         n = p["name"]
         if "parent" in p:

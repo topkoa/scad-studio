@@ -95,6 +95,11 @@ def export(pr, force=False, log=print):
     if undef:
         raise ManifestError(f"the model prints undef for: {', '.join(undef)} (a variable used before it is defined?)")
     out = _resolve(m, values, "studio.json")
+    for jid, j in out.get("joints", {}).items():       # limits written as "$name" could not be checked before now
+        ok = all(isinstance(j.get(k, 0), (int, float)) and not isinstance(j.get(k, 0), bool) for k in ("min", "max", "rest"))
+        if not ok or not j["min"] <= j.get("rest", j["min"]) <= j["max"]:
+            raise ManifestError(f"joint {jid}: with the model's values its limits are min {j.get('min')!r}, max {j.get('max')!r}, "
+                                f"rest {j.get('rest', j.get('min'))!r}: they must be numbers with min <= rest <= max")
     hashes = {n: s for n, s, _ in results}
     for n in names:
         (tmp / f"{n}.stl").replace(pr.view / f"{n}.stl")
