@@ -68,8 +68,9 @@ That shows the example (a box with a hinged lid).
 | **Print prep** | Bed-ready STLs with the best orientation picked, and a report |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
 | **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
+| **Parts sheet** | A printable page: what to print (with pictures, quantities, filament), what to buy, filament weights, assembly steps |
 | **Template updates** | A model made from the template months ago can pull in the newer tools and skills with one command. Files you changed are never overwritten; your model is never touched |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `filaments`, `artwork`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `filaments`, `artwork`, `parts-sheet`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
 | **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
@@ -124,10 +125,11 @@ Tools, if you want to run them yourself (all take `--project DIR`):
 | `python -m studio.render --set lid_open=70` | PNG views in `renders/` |
 | `python -m studio.check` | collisions and printability |
 | `python -m studio.print_prep` | print files in `out/print/` |
+| `python -m studio.sheet` | parts sheet in `out/sheet/` |
 | `python -m studio.sim.run --seconds 5` | run control code without the viewer |
 | `python -m studio.update` | show what is newer in the template (`--apply` to take it) |
 
-`pip install -r requirements.txt` is needed only for `check` and `print_prep`.
+`pip install -r requirements.txt` is needed only for `check`, `print_prep` and `sheet`.
 
 Reference: [docs/MANIFEST.md](docs/MANIFEST.md).
 
@@ -155,7 +157,7 @@ is left alone and listed for merging by hand. `model/`, `control/` and your docs
 
 ## Roadmap
 
-Print plates packed per job, hidden part-ID marks, tool-access checks, and a parts sheet.
+Print plates packed per job, hidden part-ID marks, and tool-access checks.
 
 ## License
 

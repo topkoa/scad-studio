@@ -23,6 +23,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `animations` | `[{"name", "loop", "keys": [{"t": seconds, "<joint>": value, ...}]}]` |
 | `steps` | Assembly steps: `[{"title", "text", "parts": [names]}]` |
 | `filaments` | The spools: `{id: {"label", "material", "color", "slot", ...}}` (below) |
+| `hardware` | Things to buy that are not modelled: `[{"item": "M3 x 8 screw", "qty": 4, "for": "lid to base", "note": ""}]`. For the parts sheet |
 | `allow_overlap` | Pairs of parts meant to interfere: `[["a", "b"]]` |
 | `check` | `{"overlap_mm3": 0.5}` collision threshold |
 | `actuators`, `inputs`, `indicators`, `control` | Control software (below) |
@@ -44,6 +45,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `explode` | Offset in mm at 100% pull-apart, in the part's rest frame |
 | `joint` | How it moves relative to its parent: `revolute` (needs `origin`, `axis`) or `prismatic` (`axis`) |
 | `kind` | `"bought"`: shown and collision-checked, never printed |
+| `item`, `qty`, `note` | For the parts sheet. `item`: what a bought part is called in a shop (same text = counted together); `qty`: pieces one bought part draws; `note`: printed in the part's row |
 | `filament` | Id from `filaments`: what this part is printed in. Sets its colour in the viewer when `color` is absent |
 | `print_with` | Name of another part this one is printed fused into, as one multi-filament object |
 | `print` | `false`, or options for `studio.print_prep` |

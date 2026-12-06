@@ -128,6 +128,15 @@ def validate(m):
                                                  f"but {host} is itself printed with {by[host].get('print_with')}")
             _need(by[host].get("kind") != "bought" and by[host].get("print") is not False,
                   f"part {n}: print_with names {host}, which is not printed")
+    hardware = m.get("hardware", [])
+    _need(isinstance(hardware, list), '"hardware" must be a list of {"item": "M3 x 8 screw", "qty": 4}')
+    for h in hardware:
+        _need(isinstance(h, dict) and isinstance(h.get("item"), str) and h["item"], 'hardware: each entry needs an "item" text')
+        _need(isinstance(h.get("qty", 1), int) and not isinstance(h.get("qty", 1), bool) and h.get("qty", 1) > 0,
+              f"hardware {h['item']!r}: \"qty\" must be a whole number above 0")
+    for p in parts:
+        if "qty" in p:
+            _need(isinstance(p["qty"], int) and not isinstance(p["qty"], bool) and p["qty"] > 0, f"part {p['name']}: \"qty\" must be a whole number above 0")
     for s in m.get("steps", []):
         for n in s.get("parts", []):
             _need(n in names, f"step {s.get('title')!r}: unknown part {n!r}")

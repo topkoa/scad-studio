@@ -6,5 +6,8 @@
   "bed": [220, 220, 250],
   "parts": [
     {"name": "bracket", "label": "Bracket", "color": "#c9ced6"}
+  ],
+  "hardware": [
+    {"item": "M4 screw", "qty": 2, "for": "one through each leg", "note": "length and type to suit what it is fixed to"}
   ]
 }

@@ -39,13 +39,14 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.render [--part P] [--set joint=value] [--views iso,front,...]` | PNGs in `renders/` for you to look at |
 | `python -m studio.check` | Collisions through each joint's travel + closed / one body / fits the bed |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
+| `python -m studio.sheet` | Parts sheet in `out/sheet/`: what to print, what to buy, filament weights, assembly steps |
 | `python -m studio.art check art/x.svg --width 30` / `check --text "..." --font "..."` / `fonts [word]` | Check an SVG or text at its final size (dropped elements, too-thin features, missing font) with a picture; list fonts |
 | `python -m studio.sim.run --seconds 5 [--press ID] [--mode M]` | Run the control code without the viewer and print its state |
 | `python -m studio.pending_marks [--done all]` | Marks from the viewer not yet handled / archive them |
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`,
-`check`, `print`, `filaments`, `artwork`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, multi-filament and flexible
+`check`, `print`, `filaments`, `artwork`, `parts-sheet`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, multi-filament and flexible
 parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
