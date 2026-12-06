@@ -93,6 +93,19 @@ That shows the example (a box with a hinged lid).
 
 ![Exploded view](docs/img/viewer-explode.png)
 
+Measure between two clicks, with the numbers sent to Claude along with your note:
+
+![Two measurements on the box in the viewer](docs/img/viewer-measure.png)
+
+| | |
+|---|---|
+| ![Two hinge knuckles drawn in red where they overlap](docs/img/check-overlap.png) | ![A circuit board pulled out above the box it goes into](docs/img/guide-step.png) |
+| The collision check draws where two parts overlap | One step of an assembly guide |
+| ![Three printed conductors, each in its own colour, inside a see-through body](docs/img/viewer-nets.png) | ![Two print plates with the pieces laid out](docs/img/plates.svg) |
+| Printed wiring coloured by net | Pieces packed onto print plates |
+| ![A screw cap turning off a pot](docs/img/jar.gif) | ![Two trays folding shut on a thin strip](docs/img/clamshell.gif) |
+| Printed threads, unscrewed by a screw joint | A living hinge folding |
+
 ## Three kinds of model
 
 Not everything moves. The template handles each case without the others getting in the way.

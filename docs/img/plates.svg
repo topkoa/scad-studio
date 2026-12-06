@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 922 490" width="922" height="490" font-family="system-ui, sans-serif">
+<rect width="922" height="490" fill="#ffffff"/>
+<text x="14" y="26" font-size="14" font-weight="700" fill="#1c1f24">Plate 1</text>
+<rect x="14" y="36" width="440" height="440" fill="#f1f2f4" stroke="#1c1f24" stroke-width="1.5"/>
+<rect x="84.4" y="198.6" width="160" height="115" rx="3" fill="#d8b26e" stroke="#1c1f24"/>
+<rect x="88.4" y="202.6" width="9" height="9" fill="#2b2b2e" stroke="#1c1f24" stroke-width="0.8"/>
+<title>Base</title>
+<text x="164.4" y="260.65" font-size="13.0" text-anchor="middle" fill="#111" stroke="#fff" stroke-width="2.5" paint-order="stroke">Base</text>
+<rect x="256.4" y="299.6" width="127" height="14" rx="3" fill="#6ea8d8" stroke="#1c1f24"/>
+<rect x="260.4" y="303.6" width="9" height="9" fill="#f2f2ee" stroke="#1c1f24" stroke-width="0.8"/>
+<title>Lid</title>
+<text x="319.9" y="309.54" font-size="8.4" text-anchor="middle" fill="#111" stroke="#fff" stroke-width="2.5" paint-order="stroke">Lid</text>
+<text x="468" y="26" font-size="14" font-weight="700" fill="#1c1f24">Plate 2</text>
+<rect x="468" y="36" width="440" height="440" fill="#f1f2f4" stroke="#1c1f24" stroke-width="1.5"/>
+<rect x="683" y="251" width="10" height="10" rx="3" fill="#9a9ea6" stroke="#1c1f24"/>
+<title>Hinge pin</title>
+</svg>
