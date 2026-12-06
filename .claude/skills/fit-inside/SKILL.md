@@ -14,7 +14,8 @@ python -m studio.space --box 50 25 12 --inside base --ignore old_battery --clear
 
 "Inside" is the shrink-wrapped outline of the `--inside` parts (default: all). Taken away: every part at
 every pose the collision check uses, so **room a moving part sweeps through is never offered**, plus `--clear`
-(default 1 mm). The thing is tried in all six upright orientations.
+(default 1 mm). The thing is tried in all six upright orientations, and with `--turn z` (or `x`, `y`) in the
+same six turned about that axis every 15 degrees (`--turn z 30`: every 30; `--turn z 20 45`: those angles).
 
 ## Steps
 
@@ -32,15 +33,18 @@ every pose the collision check uses, so **room a moving part sweeps through is n
 
 ## Reading the result
 
-- `NO ROOM ... in any orientation`: check the biggest cube it reported against the component. Options: lower
+- `NO ROOM ... in any orientation`: try it turned (`--turn z`) when the free room runs at an angle to the
+  axes (a slanted wall, a wedge-shaped body). Then check the biggest cube it reported against the component. Options: lower
   `--clear`, a smaller component, or change the model. Don't shave the clearance below what assembly needs.
 - `N mm to spare beyond the clearance` near zero: it fits on paper. Printed parts are not that exact: prefer
   a place with spare room.
 - The grid is about a million cubes (0.5 mm at best). Sizes are rounded up, so a reported place is really
-  free; a fit with less than one cube to spare can be missed: try `--pitch 0.5`.
+  free; a fit with less than one cube to spare can be missed (two cubes, for a turned box): try `--pitch 0.5`.
+- A turned place comes with its `rotate(a = ..., v = [...])` in the line to paste. Prefer an upright place
+  with the same room: it is easier to hold and to dimension.
 
 ## Limits
 
-Boxes only, upright only: a cylinder is its bounding box, and nothing is tried at an angle. It knows nothing
+Boxes only: a cylinder is its bounding box. Turned about one model axis at a time, not tumbled freely. It knows nothing
 about how the thing gets in, how it is held, or heat. `--inside` matters for an open model: the outline of an
 open tray includes the space above it.

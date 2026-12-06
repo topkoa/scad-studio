@@ -203,8 +203,8 @@ model made from the template they still work: the ones about the template's own 
 
 ## Roadmap
 
-Ideas, not promises: living hinges as a library part, nesting odd shapes when packing plates,
-free-space search at an angle, and nets coloured in the viewer. Issues and pull requests welcome.
+Ideas, not promises: living hinges as a library part, nesting odd shapes when packing plates, and nets
+coloured in the viewer. Issues and pull requests welcome.
 
 ## License
 

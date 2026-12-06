@@ -5,12 +5,14 @@ of the model's motion?
     python -m studio.space --box 36 20 8 --name battery     # where a 36 x 20 x 8 mm thing can go
     python -m studio.space --box 36 20 8 --near 0 0 10      # ... as close to this point as it can
     python -m studio.space --inside base lid --ignore old_battery --clear 1.5
+    python -m studio.space --box 60 20 8 --turn z           # also turned about Z, every 15 degrees (or: --turn z 30)
 
 "Inside" is the convex hull (the shrink-wrapped outline) of the --inside parts, default all of them. Taken away
 from it: every part, at every pose the collision check uses (so a moving part's whole sweep is kept clear),
 grown by --clear mm. What is left is cut into small cubes (--pitch) and searched with the box in all six
-upright orientations. Sizes are rounded up to whole cubes, so a place it reports really is free; a place that
-would fit with less than one cube to spare may be missed.
+upright orientations, and with --turn in the same six turned about one model axis. Sizes are rounded up to
+whole cubes, so a place it reports really is free; a place that would fit with less than one cube to spare
+may be missed (two cubes, for a turned box).
 
 For each orientation that fits: the centre, in model coordinates, a line of OpenSCAD to paste, and how much
 spare room there is round it. Writes out/space.json and a picture of the best place, out/space.png.
@@ -69,37 +71,81 @@ def free_space(pr, inside=None, ignore=(), clear=1.0, pitch=None, log=print):
     return free, origin, pitch, dist - pitch * 0.87, m
 
 
-def place(np, free, origin, pitch, box, near=None, margin=None, clear=0.0):
-    """Best position of the box in each of its six orientations: [(size, centre, spare)]. `margin` is the
-    distance-to-nearest-part grid; spare is the smallest of it over the box, less the box's own half size."""
-    blocked = np.pad((~free).astype(np.int32), ((1, 0), (1, 0), (1, 0))).cumsum(0).cumsum(1).cumsum(2)
+AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
+
+
+def rotation(np, axis, deg):
+    """3 x 3 matrix turning by deg about a model axis ("x", "y", "z")."""
+    k = np.array(AXES[axis])
+    c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + s * K + (1 - c) * (K @ K)
+
+
+def _turned(np, free, margin, R):
+    """The free grid and the margin grid as seen from a frame turned by R about the grid's middle. A turned cube
+    is free only if every cube it is read from is free, and the grid is first shrunk by one cube, so a place
+    found in the turned frame really is free. Returns (free, margin, middle of the old grid, middle of the new)."""
+    from scipy import ndimage
+    blocked = ndimage.binary_dilation(~free, iterations=1).astype(np.float32)
+    side = int(np.ceil(np.linalg.norm(free.shape))) + 2
+    ci, co = (np.array(free.shape) - 1) / 2, (np.array([side] * 3) - 1) / 2
+    offset = ci - R @ co
+    got = ndimage.affine_transform(blocked, R, offset=offset, output_shape=(side,) * 3, order=1, cval=1.0)
+    mar = None if margin is None else ndimage.affine_transform(margin.astype(np.float32), R, offset=offset,
+                                                              output_shape=(side,) * 3, order=1, cval=0.0)
+    return got < 1e-6, mar, ci, co
+
+
+def place(np, free, origin, pitch, box, near=None, margin=None, clear=0.0, turns=()):
+    """Best position of the box in each orientation: its six upright ones, and the same six turned by each
+    (axis, degrees) in `turns`. -> [{"size", "centre", "spare_mm", "places", "turn": None or {"axis", "deg"}}],
+    roomiest first. `margin` is the distance-to-nearest-part grid; spare is the smallest of it over the box."""
     out = []
-    for size in sorted(set(itertools.permutations([float(v) for v in box]))):
-        n = [int(np.ceil(s / pitch - 1e-9)) for s in size]
-        if any(a > b for a, b in zip(n, free.shape)):
+    for turn in [None] + list(turns):
+        if turn is None:
+            R, grid, mar, ci, co = np.eye(3), free, margin, np.zeros(3), np.zeros(3)
+        else:
+            R = rotation(np, *turn)
+            grid, mar, ci, co = _turned(np, free, margin, R)
+        if not grid.any():
             continue
-        a, b, c = n
-        S = blocked
-        total = (S[a:, b:, c:] - S[:-a, b:, c:] - S[a:, :-b, c:] - S[a:, b:, :-c]
-                 + S[:-a, :-b, c:] + S[:-a, b:, :-c] + S[a:, :-b, :-c] - S[:-a, :-b, :-c])
-        fits = np.argwhere(total == 0)
-        if not len(fits):
-            continue
-        centres = origin + (fits + np.array(n) / 2) * pitch
-        if near is not None:
-            score = -np.linalg.norm(centres - np.array(near, float), axis=1)
-        else:                                                   # the roomiest spot: furthest from everything, at its centre
-            mid = np.minimum(fits + np.array(n) // 2, np.array(free.shape) - 1)
-            score = margin[mid[:, 0], mid[:, 1], mid[:, 2]]
-        best = int(np.argmax(score))
-        i, j, k = fits[best]
-        spare = float(margin[i:i + a, j:j + b, k:k + c].min()) - clear if margin is not None else 0.0
-        out.append({"size": list(size), "centre": [round(float(v), 1) for v in centres[best]],
-                    "spare_mm": round(max(spare, 0.0), 1), "places": int(len(fits))})
-    return sorted(out, key=lambda r: -r["spare_mm"])
+        blocked = np.pad((~grid).astype(np.int32), ((1, 0), (1, 0), (1, 0))).cumsum(0).cumsum(1).cumsum(2)
+        for size in sorted(set(itertools.permutations([float(v) for v in box]))):
+            n = [int(np.ceil(s / pitch - 1e-9)) for s in size]
+            if any(a > b for a, b in zip(n, grid.shape)):
+                continue
+            a, b, c = n
+            S = blocked
+            total = (S[a:, b:, c:] - S[:-a, b:, c:] - S[a:, :-b, c:] - S[a:, b:, :-c]
+                     + S[:-a, :-b, c:] + S[:-a, b:, :-c] + S[a:, :-b, :-c] - S[:-a, :-b, :-c])
+            fits = np.argwhere(total == 0)
+            if not len(fits):
+                continue
+            # middle of each candidate, as an index into the original grid (cube k covers k .. k + 1)
+            mid = (fits + np.array(n) / 2 - 0.5 - co) @ R.T + ci
+            centres = origin + (mid + 0.5) * pitch
+            if near is not None:
+                score = -np.linalg.norm(centres - np.array(near, float), axis=1)
+            else:                                               # the roomiest spot: furthest from everything, at its centre
+                at = np.minimum(fits + np.array(n) // 2, np.array(grid.shape) - 1)
+                score = mar[at[:, 0], at[:, 1], at[:, 2]]
+            best = int(np.argmax(score))
+            i, j, k = fits[best]
+            spare = float(mar[i:i + a, j:j + b, k:k + c].min()) - clear if mar is not None else 0.0
+            out.append({"size": list(size), "centre": [round(float(v), 1) for v in centres[best]],
+                        "spare_mm": round(max(spare, 0.0), 1), "places": int(len(fits)),
+                        "turn": None if turn is None else {"axis": turn[0], "deg": turn[1]}})
+    return sorted(out, key=lambda r: (-r["spare_mm"], r["turn"] is not None))
 
 
-def space(pr, box=None, name="thing", near=None, inside=None, ignore=(), clear=1.0, pitch=None, picture=True, log=print):
+def scad_line(r, name):
+    s, turn = r["size"], r.get("turn")
+    spin = f" rotate(a = {turn['deg']:g}, v = {list(AXES[turn['axis']])})".replace(".0", "") if turn else ""
+    return f"translate({r['centre']}){spin} cube([{s[0]:g}, {s[1]:g}, {s[2]:g}], center = true);   // {name}"
+
+
+def space(pr, box=None, name="thing", near=None, inside=None, ignore=(), clear=1.0, pitch=None, picture=True, log=print, turns=()):
     np, trimesh, _ = _libs()
     from scipy import ndimage
     free, origin, pitch, margin, m = free_space(pr, inside, ignore, clear, pitch, log)
@@ -113,15 +159,18 @@ def space(pr, box=None, name="thing", near=None, inside=None, ignore=(), clear=1
         report["biggest_cube"] = {"side_mm": round(side, 1), "centre": at}
         log(f"  biggest cube that fits: {side:.1f} mm, centred at {at}")
     if box:
-        found = place(np, free, origin, pitch, box, near, margin, clear) if free.any() else []
+        found = place(np, free, origin, pitch, box, near, margin, clear, turns) if free.any() else []
         report["box"] = {"name": name, "size": list(box), "places": found}
         if not found:
             log(f"  NO ROOM for {name} ({box[0]:g} x {box[1]:g} x {box[2]:g} mm) in any orientation with {clear:g} mm clearance")
-        for r in found:
+        for r in found[:8]:
             s = r["size"]
-            log(f"  {name} fits as {s[0]:g} x {s[1]:g} x {s[2]:g} (x, y, z) centred at {r['centre']}, {r['spare_mm']:g} mm to spare"
+            turned = f", turned {r['turn']['deg']:g} deg about {r['turn']['axis'].upper()}" if r["turn"] else ""
+            log(f"  {name} fits as {s[0]:g} x {s[1]:g} x {s[2]:g} (x, y, z){turned}, centred at {r['centre']}, {r['spare_mm']:g} mm to spare"
                 f" beyond the clearance ({r['places']} position(s))")
-            log(f"      translate({r['centre']}) cube([{s[0]:g}, {s[1]:g}, {s[2]:g}], center = true);   // {name}")
+            log(f"      {scad_line(r, name)}")
+        if len(found) > 8:
+            log(f"  and {len(found) - 8} more orientation(s) in out/space.json")
         if found and picture:
             from .scene import shoot
             try:
@@ -129,6 +178,10 @@ def space(pr, box=None, name="thing", near=None, inside=None, ignore=(), clear=1
                 stl = pr.out / "scene" / "space-box.stl"
                 stl.parent.mkdir(parents=True, exist_ok=True)
                 b = trimesh.creation.box(extents=best["size"])
+                if best["turn"]:
+                    spin = np.eye(4)
+                    spin[:3, :3] = rotation(np, best["turn"]["axis"], best["turn"]["deg"])
+                    b.apply_transform(spin)
                 b.apply_translation(best["centre"])
                 b.export(stl)
                 items = [{"stl": stl, "color": "#20c040"}] + [
@@ -152,12 +205,27 @@ def main():
     ap.add_argument("--ignore", nargs="+", default=[], metavar="PART", help="parts to treat as not there")
     ap.add_argument("--clear", type=float, default=1.0, help="room to leave round every part, mm (default 1)")
     ap.add_argument("--pitch", type=float, help="cube size, mm (default: about a million cubes)")
+    ap.add_argument("--turn", nargs="+", metavar=("AXIS", "DEG"), help="also try the box turned about a model axis: "
+                    "--turn z (every 15 degrees), --turn z 30, --turn z 20 45 (those angles)")
     ap.add_argument("--no-picture", action="store_true")
     a = ap.parse_args()
+    turns = []
+    if a.turn:
+        axis, rest = a.turn[0].lower(), a.turn[1:]
+        try:
+            angles = [float(v) for v in rest]
+        except ValueError:
+            angles = None
+        if axis not in AXES or angles is None or any(not 0 < v < 180 for v in angles):
+            ap.error("--turn takes an axis (x, y or z) and angles between 0 and 180, e.g. --turn z 30")
+        step = angles[0] if len(angles) == 1 else None
+        if not angles:
+            step = 15.0
+        turns = [(axis, v) for v in ([step * i for i in range(1, int(89.999 // step) + 1)] if step else angles)]
     pr = Project(a.project)
     try:
         export(pr, log=lambda s: None)
-        r = space(pr, a.box, a.name, a.near, a.inside, a.ignore, a.clear, a.pitch, not a.no_picture)
+        r = space(pr, a.box, a.name, a.near, a.inside, a.ignore, a.clear, a.pitch, not a.no_picture, turns=turns)
     except Exception as e:
         print(f"SPACE FAILED TO RUN\n{e}", file=sys.stderr)
         return 2

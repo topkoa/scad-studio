@@ -46,7 +46,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.check` | Collisions through each joint's travel (where, with a picture in `out/check/`) + closed / one body / fits the bed / no wall too thin to print + a tool reaches every spot in the manifest's `access` list + every `insertion` path is clear |
 | `python -m studio.walls [part ...] [--min MM]` | Where a printed part is thinner than `min_wall` (default 0.8 mm), with a picture in `out/walls/`. Part of `check`; on its own for other limits |
 | `python -m studio.limits [--beyond N]` | How far each joint really travels before parts touch; the matching actuator range |
-| `python -m studio.space [--box X Y Z] [--near X Y Z]` | Free room inside the model through all its motion; where a box of that size fits, with the OpenSCAD line |
+| `python -m studio.space [--box X Y Z] [--near X Y Z] [--turn z]` | Free room inside the model through all its motion; where a box of that size fits (upright, or turned about an axis), with the OpenSCAD line |
 | `python -m studio.mesh info F` / `prep F --source --license` / `skin PART --mesh NAME` | A mesh from elsewhere: look at it; repair, scale and record it in `model/mesh/`; after carving, find breakthroughs and thin walls |
 | `python -m studio.wiring` | Cables: cut lengths, routes that run through parts, slack across joints; wiring table in `out/wiring/` |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
