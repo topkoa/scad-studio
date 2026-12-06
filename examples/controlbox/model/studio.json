@@ -1,0 +1,42 @@
+{
+  "name": "controlbox",
+  "description": "Example of fitting electronics: boards on standoffs and in card guides, cable routes with lengths, an insertion path.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "tray", "label": "Tray", "color": "#8fa3b8", "explode": [0, 0, 0]},
+    {"name": "controller", "label": "Controller board", "color": "#2e8b57", "kind": "bought", "parent": "tray", "explode": [0, 0, 30],
+     "item": "microcontroller board, 51 x 21 mm", "note": "hole pattern 47 x 11.4 mm: check yours"},
+    {"name": "driver", "label": "Driver board", "color": "#3b5fc0", "kind": "bought", "parent": "tray", "explode": [0, 0, 45],
+     "item": "driver board, 44 x 22 mm"}
+  ],
+  "hardware": "$hardware",
+  "access": [
+    {"name": "controller board screws", "at": "$board_screws", "from": [0, 0, 1], "tool_d": 5, "tool_len": 80, "step": 2}
+  ],
+  "insertion": [
+    {"name": "driver board into its guides", "parts": ["driver"], "dir": [0, 0, 1], "distance": "$driver_out", "step": 3}
+  ],
+  "cables": [
+    {"name": "signal lead", "d": 3, "from": "controller", "to": "driver", "path": "$lead_path", "slack": 15, "extra": 10,
+     "wires": 3, "note": "3-way ribbon or three single wires"},
+    {"name": "power lead", "d": 4, "from": "driver", "to": "power supply", "path": "$power_path", "slack": 20, "extra": 10,
+     "open_end": true}
+  ],
+  "connections": [
+    {"from": "controller GP0", "to": "driver IN1", "cable": "signal lead", "wire": "yellow", "signal": "step"},
+    {"from": "controller GP1", "to": "driver IN2", "cable": "signal lead", "wire": "green", "signal": "direction"},
+    {"from": "controller GND", "to": "driver GND", "cable": "signal lead", "wire": "black", "signal": "ground"},
+    {"from": "driver V+", "to": "supply +", "cable": "power lead", "wire": "red", "signal": "5 V"},
+    {"from": "driver GND", "to": "supply -", "cable": "power lead", "wire": "black", "signal": "ground"}
+  ],
+  "steps": [
+    {"title": "Print the tray", "text": "One piece, open side up, no supports.", "parts": ["tray"]},
+    {"title": "Screw the controller down", "text": "Set the controller board on its four standoffs and drive the four screws.", "parts": ["controller"],
+     "hardware": ["4 x self-tapping screw"]},
+    {"title": "Slide the driver board in", "text": "Lower the driver board into the two card guides until it sits on the floor.", "parts": ["driver"]},
+    {"title": "Wire it", "text": "Run the signal lead over the tie anchor and tie it down. Lay the power lead in the notch.", "parts": [],
+     "hardware": ["1 x cable tie"]}
+  ]
+}

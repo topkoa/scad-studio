@@ -12,7 +12,16 @@ Printability, for every part not marked "kind": "bought": the mesh is closed, is
 
 Tool access, for every spot in the manifest's "access" list: a straight tool reaches it without passing through
 a part. {"name", "at": point(s), "from": direction the tool comes from, "tool_d": 6, "tool_len": 80,
-"without": [parts not fitted yet], "pose": {joint: value}, "part": the part the spots ride on}.
+"without": [parts not fitted yet], "step": assembly step it is done in (parts of later steps are left out),
+"pose": {joint: value}, "part": the part the spots ride on}.
+
+Insertion, for every entry in the manifest's "insertion" list: the named parts are slid out of their place
+along a straight line (or a path of several legs) and must not pass through anything on the way.
+{"name", "parts": [...], "dir": direction they come OUT, "distance": mm, or "path": [offsets from home, going
+outward], "every": 1 (mm between tests), "start": 0 (mm from home before testing begins, for a snap or press
+fit), "without", "step", "pose", "part": a part the direction turns with}.
+
+Every overlap is reported with where it is, and drawn in red in out/check/.
 
 What this does NOT prove: wall thickness, holes that stop short, access to fasteners nobody declared, or whether a captive part can
 actually be put in. Look at those with a cut view (viewer) or renders when a part's shape changes.
@@ -110,12 +119,112 @@ def poses(m, root):
     return out, notes
 
 
+def pose_of(m, extra=None):
+    """Joint values at rest, with `extra` on top and coupled joints following."""
+    jdefs = m.get("joints", {})
+    joints = {**{k: d.get("rest", d["min"]) for k, d in jdefs.items()}, **(extra or {})}
+    for c in m.get("coupled", []):
+        joints[c["joint"]] = joints[c["from"]] * c.get("ratio", 1) + c.get("offset", 0)
+    return joints
+
+
+def not_fitted(m, entry):
+    """Parts to leave out for an access or insertion entry: its "without", and with "step": n (counted from 1)
+    every part that is only fitted in a later assembly step."""
+    out = set(entry.get("without", []))
+    steps = m.get("steps", [])
+    n = entry.get("step")
+    if n and steps:
+        early = {p for s in steps[:n] for p in s.get("parts", [])}
+        out |= {p for s in steps[n:] for p in s.get("parts", [])} - early
+    return out
+
+
+def where(cut):
+    """Centre and size of an overlap (of its biggest piece: slivers elsewhere would blur it), rounded for reading."""
+    pieces = cut.decompose() if hasattr(cut, "decompose") else [cut]
+    b = max(pieces or [cut], key=lambda c: c.volume()).bounding_box()
+    return ([round((b[i] + b[i + 3]) / 2, 1) for i in range(3)], [round(b[i + 3] - b[i], 1) for i in range(3)])
+
+
+def clashes(np, m, solids, joints, allowed=(), limit=0.5, only=None):
+    """[(a, b, mm^3, overlap solid)] for every pair of parts that share volume at these joint values."""
+    mats = world_matrices(np, m, joints)
+    posed = {n: solids[n].transform(mats[n][:3, :]) for n in solids}
+    boxes = {n: posed[n].bounding_box() for n in posed}
+    out = []
+    for a, b in itertools.combinations(posed, 2):
+        if frozenset((a, b)) in allowed or (only and a not in only and b not in only):
+            continue
+        ba, bb = boxes[a], boxes[b]
+        if any(ba[i] > bb[i + 3] or bb[i] > ba[i + 3] for i in range(3)):
+            continue
+        cut = posed[a] ^ posed[b]
+        v = cut.volume()
+        if v > limit:
+            out.append((a, b, v, cut))
+    return out
+
+
+def insertion(np, manifold3d, m, solids, allowed, limit, soft=()):
+    """Can each group of parts be put in? Slide it out along its path and test it against everything else.
+    Returns (rows for the report, problems, notes)."""
+    rows, problems, notes = [], [], []
+    for ins in m.get("insertion", []):
+        mats = world_matrices(np, m, pose_of(m, ins.get("pose")))
+        skip = not_fitted(m, ins)
+        moving = [n for n in ins["parts"] if n in solids]
+        fixed = {n: solids[n].transform(mats[n][:3, :]) for n in solids if n not in moving and n not in skip}
+        boxes = {n: s.bounding_box() for n, s in fixed.items()}
+        turn = mats[ins["part"]][:3, :3] if ins.get("part") else np.eye(3)
+        if ins.get("path"):
+            legs = [np.zeros(3)] + [turn @ np.array(p, float) for p in ins["path"]]
+        else:
+            d = np.array(ins["dir"], float)
+            legs = [np.zeros(3), turn @ (d / np.linalg.norm(d) * ins["distance"])]
+        every, start = max(ins.get("every", 1), 0.05), ins.get("start", 0)
+        stops, run = [], 0.0                                   # (distance along the path, offset from home)
+        for p, q in zip(legs, legs[1:]):
+            length = float(np.linalg.norm(q - p))
+            for k in range(1, max(int(np.ceil(length / every)), 1) + 1):
+                t = min(k * every, length)
+                if run + t >= max(start, every) - 1e-9:
+                    stops.append((run + t, p + (q - p) * (t / length if length else 0)))
+            run += length
+        hits = {}                                               # (mover, blocker): [mm^3, first, last, centre]
+        for dist, off in stops:
+            shift = np.hstack([np.eye(3), off.reshape(3, 1)])
+            for a in moving:
+                s = solids[a].transform(mats[a][:3, :]).transform(shift)
+                sb = s.bounding_box()
+                for b, f in fixed.items():
+                    if frozenset((a, b)) in allowed:
+                        continue
+                    fb = boxes[b]
+                    if any(sb[i] > fb[i + 3] or fb[i] > sb[i + 3] for i in range(3)):
+                        continue
+                    cut = s ^ f
+                    v = cut.volume()
+                    if v > limit:
+                        h = hits.setdefault((a, b), [0, dist, dist, None])
+                        h[2] = dist
+                        if v > h[0]:
+                            h[0], h[3] = v, where(cut)[0]
+        for (a, b), (v, first, last, at) in hits.items():
+            text = (f"insertion {ins['name']!r}: {a} passes through {b} between {first:g} and {last:g} mm out "
+                    f"(up to {v:.1f} mm^3, around {at})")
+            (notes if a in soft or b in soft else problems).append(text + (" - one of them is flexible" if a in soft or b in soft else ""))
+            rows.append({"name": ins["name"], "part": a, "blocked_by": b, "from_mm": round(first, 2), "to_mm": round(last, 2),
+                         "mm3": round(v, 2), "at": at})
+        rows.append({"name": ins["name"], "summary": (f"{', '.join(moving)} clear along {run:g} mm" if not hits else
+                                                      f"{', '.join(moving)} BLOCKED ({len(hits)} clash(es) along {run:g} mm)")})
+    return rows, problems, notes
+
+
 def access(np, trimesh, manifold3d, m, solids):
     """Tool access: for each spot in the manifest's "access" list, a straight tool (a cylinder tool_d wide and
     tool_len long, coming from the "from" direction) must reach the spot without passing through any part.
     Returns (rows for the report, problems)."""
-    jdefs = m.get("joints", {})
-    rest = {k: d.get("rest", d["min"]) for k, d in jdefs.items()}
     rows, problems = [], []
     for a in m.get("access", []):
         pts = a["at"]
@@ -124,11 +233,9 @@ def access(np, trimesh, manifold3d, m, solids):
         d = np.array(a["from"], float)
         d /= np.linalg.norm(d)
         tool_d, length, start = a.get("tool_d", 6), a.get("tool_len", 80), a.get("start", 0.3)
-        joints = {**rest, **a.get("pose", {})}
-        for c in m.get("coupled", []):
-            joints[c["joint"]] = joints[c["from"]] * c.get("ratio", 1) + c.get("offset", 0)
-        mats = world_matrices(np, m, joints)
-        posed = {n: solids[n].transform(mats[n][:3, :]) for n in solids if n not in a.get("without", [])}
+        mats = world_matrices(np, m, pose_of(m, a.get("pose")))
+        skip = not_fitted(m, a)
+        posed = {n: solids[n].transform(mats[n][:3, :]) for n in solids if n not in skip}
         carrier = mats[a["part"]] if a.get("part") else np.eye(4)
         turn = trimesh.geometry.align_vectors([0, 0, 1], d)
         blocked = 0
@@ -150,18 +257,56 @@ def access(np, trimesh, manifold3d, m, solids):
     return rows, problems
 
 
-def check(pr, log=print):
+def load(pr, m):
+    """(trimesh meshes, manifold solids) of every part in out/view, by name."""
+    np, trimesh, manifold3d = _libs()
+    meshes, solids = {}, {}
+    for p in m["parts"]:
+        t = trimesh.load_mesh(pr.view / f"{p['name']}.stl", process=True)
+        meshes[p["name"]] = t
+        solids[p["name"]] = manifold3d.Manifold(manifold3d.Mesh(vert_properties=np.asarray(t.vertices, np.float32),
+                                                                 tri_verts=np.asarray(t.faces, np.uint32)))
+    return meshes, solids
+
+
+def save_solid(np, trimesh, solid, path):
+    mesh = solid.to_mesh()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3], np.asarray(mesh.tri_verts), process=False).export(path)
+    return path
+
+
+def picture(pr, np, trimesh, m, joints, a, b, cut, log=print):
+    """out/check/overlap-a-b.png: the two parts see-through, what they share in red."""
+    from .scene import shoot
+    try:
+        folder = pr.out / "check"
+        red = save_solid(np, trimesh, cut, folder / f"overlap-{a}-{b}.stl")
+        mats = world_matrices(np, m, joints)
+        color = {p["name"]: p.get("color", "#b8bcc4") for p in m["parts"]}
+        items = [{"stl": red, "color": "#ff2020"}] + [
+            {"stl": pr.view / f"{n}.stl", "matrix": mats[n], "color": color[n], "alpha": 0.35} for n in (a, b)]
+        at, size = where(cut)
+        return shoot(pr, items, folder / f"overlap-{a}-{b}.png", look_at=at, distance=max(60, 8 * max(size)))
+    except Exception as e:                              # the picture is a help, never the reason a check fails
+        log(f"  note: no picture of the {a} / {b} overlap ({str(e).splitlines()[0]})")
+        return None
+
+
+def check(pr, log=print, pictures=True):
     np, trimesh, manifold3d = _libs()
     m = pr.resolved()
     limit = (m.get("check") or {}).get("overlap_mm3", 0.5)
     allowed = {frozenset(p) for p in m.get("allow_overlap", [])}
-    meshes, solids, problems, report = {}, {}, [], {"parts": {}, "collisions": []}
+    problems, report = [], {"parts": {}, "collisions": []}
+    meshes, solids = load(pr, m)
+    stale = pr.out / "check"
+    if stale.exists():
+        for f in stale.glob("overlap-*"):
+            f.unlink()
     for p in m["parts"]:
         n = p["name"]
-        t = trimesh.load_mesh(pr.view / f"{n}.stl", process=True)
-        meshes[n] = t
-        solids[n] = manifold3d.Manifold(manifold3d.Mesh(vert_properties=np.asarray(t.vertices, np.float32),
-                                                         tri_verts=np.asarray(t.faces, np.uint32)))
+        t = meshes[n]
         size = [round(float(v), 2) for v in t.extents]
         row = {"size_mm": size, "volume_cm3": round(float(abs(t.volume)) / 1000, 2)}
         if p.get("kind") != "bought" and p.get("print") is not False:
@@ -181,30 +326,32 @@ def check(pr, log=print):
     all_poses, notes = poses(m, pr.root)
     worst = {}
     for label, joints in all_poses:
-        mats = world_matrices(np, m, joints)
-        posed = {n: solids[n].transform(mats[n][:3, :]) for n in solids}
-        boxes = {n: posed[n].bounding_box() for n in posed}
-        for a, b in itertools.combinations(posed, 2):
-            if frozenset((a, b)) in allowed:
-                continue
-            ba, bb = boxes[a], boxes[b]
-            if any(ba[i] > bb[i + 3] or bb[i] > ba[i + 3] for i in range(3)):
-                continue
-            v = (posed[a] ^ posed[b]).volume()
-            if v > limit and v > worst.get((a, b), (0, ""))[0]:
-                worst[(a, b)] = (v, label)
+        for a, b, v, cut in clashes(np, m, solids, joints, allowed, limit):
+            if v > worst.get((a, b), (0,))[0]:
+                worst[(a, b)] = (v, label, joints, cut)
     fil = {p["name"]: m.get("filaments", {}).get(p.get("filament")) for p in m["parts"]}
-    for (a, b), (v, label) in worst.items():
-        soft = [n for n in (a, b) if F.flexible(fil[n])]
+    flexible = {n for n in fil if F.flexible(fil[n])}
+    for (a, b), (v, label, joints, cut) in worst.items():
+        soft = [n for n in (a, b) if n in flexible]
+        at, size = where(cut)
+        row = {"a": a, "b": b, "mm3": round(v, 2), "pose": label, "flexible": bool(soft), "at": at, "size_mm": size}
         if soft:                                   # a flexible part pressed against something is squeezed, not broken
             notes.append(f"{soft[0]} is flexible: squeezed by {v:.1f} mm^3 against {b if soft[0] == a else a} at {label} "
                          "(fine if that is the intended fit, e.g. a seal or a pad)")
         else:
-            problems.append(f"{a} and {b} overlap by {v:.1f} mm^3 at {label}")
-        report["collisions"].append({"a": a, "b": b, "mm3": round(v, 2), "pose": label, "flexible": bool(soft)})
+            png = picture(pr, np, trimesh, m, joints, a, b, cut, log) if pictures else None
+            if png:
+                row["picture"] = png.relative_to(pr.root).as_posix()
+            problems.append(f"{a} and {b} overlap by {v:.1f} mm^3 at {label}: around {at}, a region {size[0]:g} x {size[1]:g} x {size[2]:g} mm"
+                            + (f" (picture: {row['picture']})" if png else ""))
+        report["collisions"].append(row)
     reach, blocked = access(np, trimesh, manifold3d, m, solids)
     problems += blocked
-    report.update(poses_checked=len(all_poses), access=[r for r in reach if "spot" in r], notes=notes, problems=problems)
+    slides, stuck, squeezed = insertion(np, manifold3d, m, solids, allowed, limit, flexible)
+    problems += stuck
+    notes += squeezed
+    report.update(poses_checked=len(all_poses), access=[r for r in reach if "spot" in r],
+                  insertion=[r for r in slides if "part" in r], notes=notes, problems=problems)
     (pr.out / "check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     for n, row in report["parts"].items():
         log(f"  {n}: {row['size_mm']} mm, {row['volume_cm3']} cm^3" + ("" if "bodies" not in row else
@@ -213,6 +360,9 @@ def check(pr, log=print):
     for r in reach:
         if "summary" in r:
             log(f"  tool access, {r['name']}: {r['summary']}")
+    for r in slides:
+        if "summary" in r:
+            log(f"  insertion, {r['name']}: {r['summary']}")
     for n in notes:
         log(f"  note: {n}")
     return problems

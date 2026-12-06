@@ -10,7 +10,8 @@ $fa = 4;
 $fs = 0.3;
 
 // Values the manifest refers to as "$name" (model/studio.json). Printed on every run; read by studio.export.
-studio_values = [["hinge_pos", hinge_pos]];
+pin_len = 3 * knuckle_w + 2 * knuckle_gap;
+studio_values = [["hinge_pos", hinge_pos], ["pin_travel", pin_len + 5]];     // pin_travel: how far the pin slides to come out
 for (v = studio_values) echo(str("STUDIO ", v[0], "=", v[1]));
 
 module at_hinge() { translate(hinge_pos) rotate([0, 90, 0]) children(); }     // children drawn along the hinge axis
@@ -69,10 +70,9 @@ module mark_art() { art_svg2d("art/star.svg", width = mark.x); }
 module lid_mark() { art_fill(mark_at, "top", mark.y) mark_art(); }
 
 module pin() {
-    len = 3 * knuckle_w + 2 * knuckle_gap;
     at_hinge() {
-        cylinder(d = pin_d, h = len, center = true);
-        translate([0, 0, len / 2]) cylinder(d = pin_d + 2, h = 1.2);                                       // head
+        cylinder(d = pin_d, h = pin_len, center = true);
+        translate([0, 0, pin_len / 2]) cylinder(d = pin_d + 2, h = 1.2);                                       // head
     }
 }
 

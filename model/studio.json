@@ -31,5 +31,8 @@
   "steps": [
     {"title": "Lid onto the base", "text": "Set the lid on the base so its centre knuckle sits between the two base knuckles.", "parts": ["base", "feet", "lid", "lid_mark"]},
     {"title": "Push the pin through", "text": "Slide the pin through all three knuckles from the right until its head stops.", "parts": ["pin"]}
+  ],
+  "insertion": [
+    {"name": "hinge pin", "parts": ["pin"], "dir": [1, 0, 0], "distance": "$pin_travel", "step": 2}
   ]
 }

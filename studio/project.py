@@ -57,6 +57,10 @@ def _vec(v, what):
     _need(ok, f'{what} must be [x, y, z] or a "$scad_value" reference, not {v!r}')
 
 
+def _num(v):
+    return (isinstance(v, (int, float)) and not isinstance(v, bool)) or (isinstance(v, str) and v.startswith("$"))
+
+
 def validate(m):
     _need(isinstance(m, dict), "must be an object")
     parts = m.get("parts")
@@ -146,6 +150,49 @@ def validate(m):
             _need(n in names, f"{w}: \"without\" names unknown part {n!r}")
         for j in a.get("pose", {}):
             _need(j in joints, f"{w}: \"pose\" names unknown joint {j!r}")
+        _need(a.get("step") is None or (isinstance(a["step"], int) and 1 <= a["step"] <= max(len(m.get("steps", [])), 1)),
+              f'{w}: "step" must be the number of an assembly step, counted from 1')
+    insertion = m.get("insertion", [])
+    _need(isinstance(insertion, list), '"insertion" must be a list')
+    for a in insertion:
+        _need(isinstance(a, dict) and isinstance(a.get("name"), str), 'insertion: each entry needs a "name"')
+        w = f"insertion {a['name']!r}"
+        _need(isinstance(a.get("parts"), list) and a["parts"] and all(n in names for n in a["parts"]),
+              f'{w}: "parts" must list the part(s) that are slid in, by name')
+        if "path" in a:
+            _need(isinstance(a["path"], list) and a["path"], f'{w}: "path" must be a list of offsets from home, going outward')
+            for p in a["path"]:
+                _vec(p, f'{w}: each "path" point')
+        else:
+            _vec(a.get("dir"), f'{w}: "dir" (the direction the parts come out)')
+            _need(_num(a.get("distance")) and (isinstance(a["distance"], str) or a["distance"] > 0),
+                  f'{w}: "distance" must be a length in mm above 0 (or "$name")')
+        _need(a.get("part") is None or a["part"] in names, f"{w}: unknown part {a.get('part')!r}")
+        for n in a.get("without", []):
+            _need(n in names, f"{w}: \"without\" names unknown part {n!r}")
+        for j in a.get("pose", {}):
+            _need(j in joints, f"{w}: \"pose\" names unknown joint {j!r}")
+        _need(a.get("step") is None or (isinstance(a["step"], int) and 1 <= a["step"] <= max(len(m.get("steps", [])), 1)),
+              f'{w}: "step" must be the number of an assembly step, counted from 1')
+    cables = m.get("cables", [])
+    _need(isinstance(cables, list), '"cables" must be a list')
+    for c in cables:
+        _need(isinstance(c, dict) and isinstance(c.get("name"), str), 'cables: each entry needs a "name"')
+        w = f"cable {c['name']!r}"
+        path = c.get("path")
+        _need((isinstance(path, str) and path.startswith("$")) or (isinstance(path, list) and len(path) >= 2),
+              f'{w}: "path" must be a list of at least two points along the cable, or "$name"')
+        for p in path if isinstance(path, list) else []:
+            if isinstance(p, dict):
+                _vec(p.get("at"), f'{w}: the "at" of a path point')
+                _need(p.get("part") in names, f"{w}: a path point rides on unknown part {p.get('part')!r}")
+            else:
+                _vec(p, f"{w}: each path point")
+        _need(_num(c.get("d", 2)), f'{w}: "d" must be its diameter in mm')
+        for n in c.get("through", []):
+            _need(n in names, f"{w}: \"through\" names unknown part {n!r}")
+    _need(isinstance(m.get("connections", []), list) and all(isinstance(k, dict) for k in m.get("connections", [])),
+          '"connections" must be a list of {"from", "to", "cable", "wire", "signal"}')
     nets = m.get("nets", [])
     _need(isinstance(nets, list), '"nets" must be a list')
     net_pads = {}
