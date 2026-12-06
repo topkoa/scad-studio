@@ -10,9 +10,10 @@ one assembly step pulled apart, a turntable.
 Solid items are drawn before see-through ones (OpenSCAD's preview needs that order).
 """
 import os
+import re
 
 from .render import VIEWS
-from .scadrun import scad
+from .scadrun import ScadError, scad
 
 
 def _matrix(mat):
@@ -20,21 +21,30 @@ def _matrix(mat):
     return "[" + ", ".join("[" + ", ".join(f"{v:.6g}" for v in r) + "]" for r in rows[:4]) + "]"
 
 
-def _path(stl, folder):
-    # Relative to the scene file. OpenSCAD keys its geometry cache on the path as it rewrites it relative to
-    # the document; an absolute path whose drive letter differs in case from its own comes out empty there,
-    # and every import then shares one mesh.
-    try:
-        return os.path.relpath(stl, folder).replace(chr(92), "/")
-    except ValueError:                                  # another drive
-        return str(stl).replace(chr(92), "/")
+_MESHES = {}
 
 
-def scene_scad(items, folder):
-    """OpenSCAD source, for a file in `folder`, that imports each item's STL with its matrix, colour and opacity."""
+def _polyhedron(stl):
+    """The mesh as OpenSCAD text. Written into the scene itself instead of import("file.stl"): OpenSCAD keys its
+    geometry cache on the import's path as it rewrites it, and on Windows that can come out the same for
+    different files (a drive letter in another case is enough), so that every import shows one mesh. Geometry
+    written out in full cannot be mixed up."""
+    import numpy as np
+    import trimesh
+    key = (str(stl), os.path.getmtime(stl))
+    if key not in _MESHES:
+        t = trimesh.load_mesh(stl, process=True)
+        pts = ",".join("[%.4f,%.4f,%.4f]" % tuple(v) for v in np.asarray(t.vertices))
+        faces = ",".join("[%d,%d,%d]" % (f[0], f[2], f[1]) for f in np.asarray(t.faces))      # OpenSCAD wants faces clockwise from outside
+        _MESHES[key] = f"polyhedron([{pts}], [{faces}], convexity = 6);"
+    return _MESHES[key]
+
+
+def scene_scad(items):
+    """OpenSCAD source that draws each item's mesh with its matrix, colour and opacity."""
     lines = []
     for it in sorted(items, key=lambda i: i.get("alpha", 1) < 1):
-        s = f'import("{_path(it["stl"], folder)}", convexity = 6);'
+        s = _polyhedron(it["stl"])
         if it.get("matrix") is not None:
             s = f"multmatrix({_matrix(it['matrix'])}) {s}"
         lines.append(f'color("{it.get("color", "#b8bcc4")}", {it.get("alpha", 1):g}) {s}')
@@ -50,13 +60,20 @@ def shoot(pr, items, dst, view="iso", size=(1024, 768), look_at=None, distance=N
     work = pr.out / "scene"
     work.mkdir(parents=True, exist_ok=True)
     src = work / f"{dst.stem}.scad"
-    src.write_text(scene_scad(items, work), encoding="utf-8")
+    src.write_text(scene_scad(items), encoding="utf-8")
     dst.parent.mkdir(parents=True, exist_ok=True)
     if look_at is None:
         cam = [f"--camera=0,0,0,{rx},{ry},{rz},0", "--viewall", "--autocenter"]
     else:
         x, y, z = (float(v) for v in look_at)
         cam = [f"--camera={x:.3f},{y:.3f},{z:.3f},{rx},{ry},{rz},{float(distance or 200):.1f}"]
-    scad(["-o", dst, f"--imgsize={size[0]},{size[1]}", "--colorscheme=Tomorrow", f"--projection={proj}", *cam,
-          *(["--view=axes,scales"] if axes else []), src])
-    return dst
+    distinct = len({str(it["stl"]) for it in items})
+    for attempt in range(3):
+        r = scad(["-o", dst, f"--imgsize={size[0]},{size[1]}", "--colorscheme=Tomorrow", f"--projection={proj}", *cam,
+                  *(["--view=axes,scales"] if axes else []), src])
+        # OpenSCAD says how many different meshes it built: fewer than were drawn means the picture is wrong.
+        found = re.search(r"Geometries in cache: (\d+)", r.log)
+        if not found or int(found.group(1)) >= distinct:
+            return dst
+    dst.unlink(missing_ok=True)
+    raise ScadError(f"OpenSCAD loaded {found.group(1)} mesh(es) where the picture {dst.name} has {distinct}: not trusted, not kept")

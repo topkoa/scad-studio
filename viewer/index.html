@@ -32,6 +32,8 @@
   .part button { padding: 0 6px; font-size: 11px; }
   .part .fil { color: #8b93a0; font-size: 11px; white-space: nowrap; }
   .group { color: #8b93a0; font-size: 11px; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+  .group label { flex: 1; display: flex; align-items: center; gap: 6px; }
+  .group button { padding: 0 6px; font-size: 11px; }
   .bar { position: relative; flex: 1; height: 8px; background: #2a2e34; border-radius: 4px; overflow: hidden; }
   .bar i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #4ea1ff; }
   .bar i.t { background: #8b93a0; width: 1px; }
@@ -231,7 +233,9 @@ function buildPanel() {
     if (g) {
       const all = el("input", { type: "checkbox", checked: defs.some(d => parts[d.name].visible) });
       all.onchange = () => { for (const d of defs) parts[d.name].visible = all.checked; buildPanel(); };
-      box.append(el("label", { className: "group" }, all, g));
+      const solo = el("button", { textContent: "only", title: "Show only this group (click again to show everything)" });
+      solo.onclick = () => only(g);
+      box.append(el("div", { className: "group" }, el("label", {}, all, " " + g), solo));
     }
     for (const def of defs) {
       const p = parts[def.name];
@@ -245,6 +249,14 @@ function buildPanel() {
     }
   }
   if (hasSim) buildControl();
+}
+
+// Show one group by itself; asked again for the group that is already alone, show everything.
+function only(group) {
+  const all = Object.values(parts), mine = all.filter(p => (p.def.group || "") === group);
+  const alone = mine.every(p => p.visible) && all.every(p => p.visible === mine.includes(p));
+  for (const p of all) p.visible = alone || mine.includes(p);
+  buildPanel();
 }
 
 function setStep(n) {
@@ -399,7 +411,7 @@ const marks = initMarks({
 
 // For scripted checks and screenshots (Playwright): window.__view.ready, .setJoint("lid_open", 60), .camera, .controls
 window.__view = { ready: false, camera, controls, parts, joints: J, setCamera, measure,
-                  setJoint: (id, v) => { stopAnim(); J[id] = v; }, setExplode: v => { $("explode").value = v; }, setStep };
+                  setJoint: (id, v) => { stopAnim(); J[id] = v; }, setExplode: v => { $("explode").value = v; }, setStep, only };
 
 // ---------- live updates from the server ----------
 function connect() {

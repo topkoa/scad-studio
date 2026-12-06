@@ -1,0 +1,15 @@
+{
+  "name": "fit-test",
+  "description": "Example of a test piece: a gauge plate and a plug that tell you the clearances your printer needs.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "gauge", "label": "Gauge plate", "color": "#c9ced6", "explode": [0, 0, 0], "print": {"up": [0, 0, 1]},
+     "note": "rows: round holes, square slots (each marked with what was added to 6 mm), then M3 thread / close / clear / countersunk / insert / nut"},
+    {"name": "plug", "label": "Plug", "color": "#e0a23a", "parent": "gauge", "explode": [0, 0, 30], "print": {"up": [0, -1, 0]},
+     "note": "6 mm round one end, 6 mm square the other: print it lying down, as your pins will be"}
+  ],
+  "check": {"overlap_mm3": 0.5},
+  "allow_overlap": []
+}
