@@ -23,9 +23,10 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
   (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
   on faces) and `art/` (SVG and font files), `fasteners.scad` (holes for screws, heat-set inserts, nuts,
   magnets), `electrics.scad` (conductive traces, touch pads, terminals, pin headers), `mounts.scad` (board
-  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
+  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `flexures.scad` (living hinge), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
   from and its licence), `printed.json` (what has been printed). Project-owned, except the libraries
-  `art.scad`, `fasteners.scad`, `electrics.scad`, `mounts.scad` and `threads.scad`, which the template updates.
+  `art.scad`, `fasteners.scad`, `electrics.scad`, `mounts.scad`, `threads.scad` and `flexures.scad`, which the
+  template updates.
 - `control/` — control software, only for models driven by code (`logic` skill). Project-owned.
 - `studio/`, `viewer/`, `.claude/`, `docs/patterns/` — the tooling. Template-owned: fix bugs here if you must,
   but don't put project-specific things in them.
@@ -70,7 +71,7 @@ Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, 
 `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,
 `filaments`, `artwork`, `fasteners`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`,
 `parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`. Manifest reference: `docs/MANIFEST.md`.
-Recipes for hinges, linkages, fasteners, printed threads, electronics bays, imported meshes, printed circuits, multi-filament
+Recipes for hinges, living hinges, linkages, fasteners, printed threads, electronics bays, imported meshes, printed circuits, multi-filament
 and flexible parts, servos, lights, buttons, behaviours, first power-up, firmware: `docs/patterns/`.
 
 ## Marks from the viewer

@@ -93,3 +93,20 @@ def test_threads_that_are_too_tight_or_out_of_step_collide(variant):
     edit(scad, "thread_fit = -0.2;", "thread_fit = 0.35;")
     edit(scad, "translate([0, 0, neck_z]) thread_cut(", "translate([0, 0, neck_z + 1.5]) thread_cut(")      # half a pitch out of step
     tool("check", project=pr).fails("overlap")
+
+
+def test_a_living_hinge_with_too_narrow_a_gap_cannot_close(variant):
+    pr = variant("examples/clamshell")
+    scad = pr / "model" / "parts.scad"
+    r = tool("check", project=pr).ok()
+    assert "strip is a flexure" in r.out
+    edit(scad, "gap      = living_hinge_gap(depth, strip_t);", "gap      = 6;")
+    tool("check", project=pr).fails("overlap", "half_a", "half_b")
+    tool("limits", project=pr).fails("fold")
+
+
+def test_a_strip_not_marked_as_a_flexure_is_checked_like_any_part(variant):
+    pr = variant("examples/clamshell")
+    set_manifest(pr, lambda m: m["parts"][1].pop("flexure"))
+    r = tool("check", project=pr).fails("strip")
+    assert "overlap" in r.out or "wall" in r.out

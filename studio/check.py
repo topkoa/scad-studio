@@ -6,7 +6,9 @@ part be printed?
 Collisions: every pair of parts is intersected (real boolean, manifold3d) at rest and with each joint (or, for
 models with control software, each actuator) at its ends and middle; with three or fewer of them, at every
 combination of ends too. More than `check.overlap_mm3` (default 0.5 mm^3) of shared volume fails. Pairs meant
-to press together go in the manifest as "allow_overlap": [["a", "b"], ...].
+to press together go in the manifest as "allow_overlap": [["a", "b"], ...]. A part marked "flexure": true (the
+strip of a living hinge) is left out of the collision test and the wall measurement: it bends, and is thin on
+purpose.
 
 Printability, for every part not marked "kind": "bought": the mesh is closed, is one body, fits the bed, and
 has no wall thinner than "min_wall" (default 0.8 mm; python -m studio.walls for the details and the options).
@@ -146,6 +148,19 @@ def where(cut):
     pieces = cut.decompose() if hasattr(cut, "decompose") else [cut]
     b = max(pieces or [cut], key=lambda c: c.volume()).bounding_box()
     return ([round((b[i] + b[i + 3]) / 2, 1) for i in range(3)], [round(b[i + 3] - b[i], 1) for i in range(3)])
+
+
+def flexures(m):
+    """Names of the parts marked "flexure": true: thin strips that bend (a living hinge), drawn as stiff links."""
+    return {p["name"] for p in m["parts"] if p.get("flexure")}
+
+
+def allowed_pairs(m):
+    """Pairs of parts whose overlap is not a collision: those in "allow_overlap", and a flexure with anything
+    (a bending strip is drawn as a stiff link, so it cuts into the parts it joins)."""
+    names = [p["name"] for p in m["parts"]]
+    return ({frozenset(p) for p in m.get("allow_overlap", [])}
+            | {frozenset((f, n)) for f in flexures(m) for n in names if n != f})
 
 
 def clashes(np, m, solids, joints, allowed=(), limit=0.5, only=None):
@@ -298,7 +313,7 @@ def check(pr, log=print, pictures=True):
     np, trimesh, manifold3d = _libs()
     m = pr.resolved()
     limit = (m.get("check") or {}).get("overlap_mm3", 0.5)
-    allowed = {frozenset(p) for p in m.get("allow_overlap", [])}
+    allowed = allowed_pairs(m)
     problems, report = [], {"parts": {}, "collisions": []}
     meshes, solids = load(pr, m)
     stale = pr.out / "check"
@@ -355,6 +370,9 @@ def check(pr, log=print, pictures=True):
     slides, stuck, squeezed = insertion(np, manifold3d, m, solids, allowed, limit, flexible)
     problems += stuck
     notes += squeezed
+    for f in sorted(flexures(m)):
+        notes.append(f"{f} is a flexure (a strip that bends): it is drawn as a stiff link, so what it touches is not checked. "
+                     "The parts it joins are still checked against each other")
     report.update(poses_checked=len(all_poses), walls=thickness, access=[r for r in reach if "spot" in r],
                   insertion=[r for r in slides if "part" in r], notes=notes, problems=problems)
     (pr.out / "check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")

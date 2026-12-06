@@ -13,7 +13,7 @@ Writes out/limits.json. Exit 1 when a declared range is not clear.
 import json
 import sys
 
-from .check import _libs, clashes, load
+from .check import _libs, allowed_pairs, clashes, load
 from .export import export
 from .project import Project, args
 
@@ -41,7 +41,7 @@ def limits(pr, beyond=0.0, steps=48, only=None, log=print):
     m = pr.resolved()
     _, solids = load(pr, m)
     limit = (m.get("check") or {}).get("overlap_mm3", 0.5)
-    allowed = {frozenset(p) for p in m.get("allow_overlap", [])}
+    allowed = allowed_pairs(m)
     jdefs = m.get("joints", {})
     rest = {k: d.get("rest", d["min"]) for k, d in jdefs.items()}
     followers = {c["joint"] for c in m.get("coupled", [])}

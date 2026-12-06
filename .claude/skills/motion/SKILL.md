@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Make parts of the model move in the viewer - hinges, slides, wheels, gears, linkages - with joint sliders and animations. Use when the user wants something to open, turn, slide or be animated by hand (no control software; for servo/motor/code-driven motion use the logic skill).
+description: Make parts of the model move in the viewer - hinges, living hinges (a thin strip that bends), slides, wheels, gears, linkages - with joint sliders and animations. Use when the user wants something to open, turn, slide, fold or be animated by hand, or asks for a print-in-one-piece or fold-flat hinge (no control software; for servo/motor/code-driven motion use the logic skill).
 ---
 
 # Motion (joints moved by hand)
@@ -41,6 +41,20 @@ work plus one pose module in the SCAD. Worked example: the hinged box in `model/
   It receives the joint values and returns the driven ones. Note `studio.check` can't run JavaScript: driven
   joints stay at rest in the collision sweep. If the model gets control software, put the same maths in
   `control/kinematics.py` instead and the checker uses it.
+
+## A living hinge (parts printed in one piece, folded on a thin strip)
+
+Recipe: `docs/patterns/living-hinge.md`; library `model/flexures.scad`; example `examples/clamshell`.
+
+- Three parts, one printed object: the two stiff parts and the strip between them. The strip is
+  `"print_with"` the first part and `"flexure": true`; the second part's `parent` is the strip. Two revolute
+  joints (one at each end of the strip, from `living_hinge_pivots`), both `coupled` to one `fold` joint at
+  ratio 0.5: the user gets one slider.
+- Model it as printed: open and flat, strip on the bed. `rest` is 0.
+- `living_hinge_gap(depth, t)` gives the gap that folds flat shut. Then prove it: `python -m studio.limits`
+  must show the fold clear to its declared end; a gap too narrow is a collision between the two stiff parts.
+- Ask what filament it is for. Say plainly that PLA cracks, and that the strip's print lines must run across
+  the hinge line.
 
 ## Animations
 

@@ -1,0 +1,31 @@
+{
+  "name": "clamshell",
+  "description": "Example of a living hinge: two trays printed flat in one piece that fold shut into a box.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "filaments": {
+    "tough": {"label": "PETG", "material": "PETG", "color": "#6ea8d8",
+              "notes": "a living hinge needs a filament that bends: PETG, polypropylene, nylon or TPU. PLA cracks"}
+  },
+  "parts": [
+    {"name": "half_a", "label": "Tray A", "filament": "tough", "explode": [0, 0, 0], "print": {"up": [0, 0, 1]}},
+    {"name": "strip", "label": "Hinge strip", "filament": "tough", "print_with": "half_a", "flexure": true, "parent": "half_a",
+     "color": "#33363b", "explode": [0, 0, 0],
+     "joint": {"id": "fold_a", "type": "revolute", "origin": "$pivot_a", "axis": [0, -1, 0]}},
+    {"name": "half_b", "label": "Tray B", "filament": "tough", "print_with": "half_a", "parent": "strip", "explode": [0, 0, 0],
+     "joint": {"id": "fold_b", "type": "revolute", "origin": "$pivot_b", "axis": [0, -1, 0]}}
+  ],
+  "joints": {
+    "fold":   {"label": "Fold", "min": 0, "max": 180, "rest": 0, "unit": "deg"},
+    "fold_a": {"label": "Fold, first bend", "min": 0, "max": 90, "rest": 0, "unit": "deg"},
+    "fold_b": {"label": "Fold, second bend", "min": 0, "max": 90, "rest": 0, "unit": "deg"}
+  },
+  "coupled": [
+    {"joint": "fold_a", "from": "fold", "ratio": 0.5},
+    {"joint": "fold_b", "from": "fold", "ratio": 0.5}
+  ],
+  "animations": [
+    {"name": "Close and open", "loop": true, "keys": [{"t": 0, "fold": 0}, {"t": 2, "fold": 180}, {"t": 3, "fold": 180}, {"t": 5, "fold": 0}]}
+  ]
+}

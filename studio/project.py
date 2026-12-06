@@ -223,6 +223,8 @@ def validate(m):
         w = holder.get("min_wall")
         _need(w is None or (isinstance(w, (int, float)) and not isinstance(w, bool) and w >= 0),
               f'{where_}"min_wall" must be a thickness in mm (0 on a part: do not measure it), not {w!r}')
+    for p in parts:
+        _need(isinstance(p.get("flexure", False), bool), f'part {p["name"]}: "flexure" must be true or false')
     classes = m.get("print_settings", {})
     _need(isinstance(classes, dict) and all(isinstance(c, dict) for c in classes.values()),
           '"print_settings" must be an object: {"strong": {"label": "Strong", "walls": 4, ...}}')

@@ -71,6 +71,7 @@ That shows the example (a box with a hinged lid).
 | **Mounts and wiring** | A library of board standoffs, rails, card guides, snap latches and tie anchors. Cable routes with cut lengths, a check that no route runs through plastic, the slack a cable across a hinge needs, and a wiring table |
 | **Imported meshes** | Build on a downloaded STL or a scan: repaired, scaled, its source and licence on record, and a check that hollowing it did not break through the skin |
 | **Fasteners** | A library of correct holes for screws, heat-set threaded inserts, nut traps and magnets (M2 to M6). The hardware to buy is counted from the model |
+| **Living hinges** | Parts printed flat in one piece and folded on a thin strip. The viewer folds it, and the checks prove the gap is wide enough to close |
 | **Printed threads** | Screw caps, threaded necks, big bolts and nuts: a rod and its matching hole with the clearance you choose, and the collision check proves they mesh |
 | **Print prep** | Bed-ready STLs with the best orientation picked, a report, and a list of parts that need particular print settings |
 | **Print progress** | Remembers what you printed and tells you which parts a later design change means printing again |
@@ -99,7 +100,7 @@ Not everything moves. The template handles each case without the others getting 
 | | Example | What it adds |
 |---|---|---|
 | **Static** | [examples/bracket](examples/bracket), [examples/enclosure](examples/enclosure) (a lid screwed into heat-set inserts), [examples/controlbox](examples/controlbox) (boards on standoffs and in card guides, cable routes), [examples/fit-test](examples/fit-test) (a clearance gauge), [examples/jar](examples/jar) (a pot and screw cap: printed threads), [examples/lightpad](examples/lightpad) and [examples/coupons](examples/coupons) (conductive filament) | parts only |
-| **Moving** | [model/](model) (the hinged box) | joints, sliders, animations |
+| **Moving** | [model/](model) (the hinged box), [examples/clamshell](examples/clamshell) (two trays on a living hinge, printed flat, folded shut) | joints, sliders, animations |
 | **Software-driven** | [examples/waver](examples/waver) | `control/` code, actuators, inputs, lights, a simulator |
 
 ```
@@ -124,6 +125,7 @@ model/fasteners.scad   holes for screws, heat-set inserts, nuts and magnets
 model/electrics.scad   conductive traces, touch pads, terminals, pin headers
 model/mounts.scad      board standoffs, rails, card guides, snap latches, tie anchors
 model/threads.scad     printed screw threads: a threaded rod or neck and the matching hole
+model/flexures.scad    living hinge: a thin strip that bends, printed in one piece with the parts it joins
 model/mesh/            meshes from elsewhere, with where each came from and its licence
 control/               control software (only for software-driven models)
 docs/SPEC.md           the design brief        docs/STATUS.md   the design log
@@ -203,7 +205,8 @@ model made from the template they still work: the ones about the template's own 
 
 ## Roadmap
 
-Ideas, not promises: living hinges as a library part, and nesting odd shapes when packing plates. Issues and pull requests welcome.
+Ideas, not promises: nesting odd shapes when packing plates, a screw motion in the viewer, more flexures
+(snap arms, springs). Issues and pull requests welcome.
 
 ## License
 

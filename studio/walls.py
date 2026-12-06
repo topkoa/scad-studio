@@ -6,7 +6,7 @@ A wall here is plastic between two faces that look away from each other (within 
 parallel). The surface of each printed object is covered with sample points; at each one the tool looks
 straight in and measures to the far side. Corners, chamfers and the slopes of countersinks are not walls
 and are left out, and so are thin specks smaller than `--min-area` (the fins between engraved letters). Parts printed fused into another (`print_with`) are measured together with it, as the
-one object they print as.
+one object they print as. A part marked `"flexure": true` (a living hinge's strip) is not measured.
 
 The limit is `"min_wall"` in the manifest (default 0.8 mm: two lines from a 0.4 mm nozzle), or `"min_wall"`
 on a part; a part with `"min_wall": 0` is not measured (a conductive trace, a deliberately thin membrane).
@@ -79,9 +79,9 @@ def groups(m):
     printed = [n for n, p in parts.items() if p.get("kind") != "bought" and p.get("print") is not False]
     out = []
     for n in printed:
-        if "print_with" in parts[n]:
+        if "print_with" in parts[n] or parts[n].get("flexure"):      # a flexure is thin on purpose
             continue
-        out.append((n, [n] + [c for c in printed if parts[c].get("print_with") == n]))
+        out.append((n, [n] + [c for c in printed if parts[c].get("print_with") == n and not parts[c].get("flexure")]))
     return out
 
 
