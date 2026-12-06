@@ -219,6 +219,10 @@ def validate(m):
         _need(isinstance(h, dict) and isinstance(h.get("item"), str) and h["item"], 'hardware: each entry needs an "item" text')
         _need(isinstance(h.get("qty", 1), int) and not isinstance(h.get("qty", 1), bool) and h.get("qty", 1) > 0,
               f"hardware {h['item']!r}: \"qty\" must be a whole number above 0")
+    for where_, holder in [("", m)] + [(f"part {p['name']}: ", p) for p in parts]:
+        w = holder.get("min_wall")
+        _need(w is None or (isinstance(w, (int, float)) and not isinstance(w, bool) and w >= 0),
+              f'{where_}"min_wall" must be a thickness in mm (0 on a part: do not measure it), not {w!r}')
     classes = m.get("print_settings", {})
     _need(isinstance(classes, dict) and all(isinstance(c, dict) for c in classes.values()),
           '"print_settings" must be an object: {"strong": {"label": "Strong", "walls": 4, ...}}')

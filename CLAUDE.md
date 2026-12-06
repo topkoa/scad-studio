@@ -43,7 +43,8 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.server` | Viewer at http://127.0.0.1:8770/ . Watches `model/` and `control/`, re-exports and reloads by itself. Run it in the background and leave it running |
 | `python -m studio.export [--force]` | One STL per part + resolved manifest into `out/view/` (the server does this itself) |
 | `python -m studio.render [--part P] [--set joint=value] [--views iso,front,...]` | PNGs in `renders/` for you to look at |
-| `python -m studio.check` | Collisions through each joint's travel (where, with a picture in `out/check/`) + closed / one body / fits the bed + a tool reaches every spot in the manifest's `access` list + every `insertion` path is clear |
+| `python -m studio.check` | Collisions through each joint's travel (where, with a picture in `out/check/`) + closed / one body / fits the bed / no wall too thin to print + a tool reaches every spot in the manifest's `access` list + every `insertion` path is clear |
+| `python -m studio.walls [part ...] [--min MM]` | Where a printed part is thinner than `min_wall` (default 0.8 mm), with a picture in `out/walls/`. Part of `check`; on its own for other limits |
 | `python -m studio.limits [--beyond N]` | How far each joint really travels before parts touch; the matching actuator range |
 | `python -m studio.space [--box X Y Z] [--near X Y Z]` | Free room inside the model through all its motion; where a box of that size fits, with the OpenSCAD line |
 | `python -m studio.mesh info F` / `prep F --source --license` / `skin PART --mesh NAME` | A mesh from elsewhere: look at it; repair, scale and record it in `model/mesh/`; after carving, find breakthroughs and thin walls |
@@ -118,7 +119,7 @@ straight from the pin to the geometry in the part's module.
 ## Rules
 
 - Don't add features nobody asked for to a part. Propose them.
-- `studio.check` must pass before you call a CAD change done. It does not prove wall thickness, holes that
+- `studio.check` must pass before you call a CAD change done. It does not prove that a wall is strong enough (only thick enough to print), holes that
   stop short, access to fasteners not declared under `access`, or that a part can be put in unless its way in
   is declared under `insertion`: declare those, and look at a cut view or a render for the rest.
 - A part that slides, drops or is pushed in past other parts gets an `insertion` entry; a cable gets a

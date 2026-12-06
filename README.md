@@ -65,6 +65,7 @@ That shows the example (a box with a hinged lid).
 | **Motion** | Hinges, slides, gears and linkages described in one manifest file; the viewer poses the parts |
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
 | **Design checks** | Real collision tests through every joint's travel, each overlap located and drawn in red; closed-mesh, single-body and fits-the-bed checks; proof that a screwdriver (or soldering iron) can reach every fastener you declare, and that every part you say slides in really can |
+| **Wall thickness** | Measures every printed part for walls too thin to print (the floor under a pocket, the web beside a hole) and shows where, dotted in red |
 | **Travel limits** | Sweeps each joint to find where parts first touch, so ranges and servo limits come from the geometry |
 | **Room inside** | Searches the free space left by every part through all its motion and says where a battery or board of a given size fits |
 | **Mounts and wiring** | A library of board standoffs, rails, card guides, snap latches and tie anchors. Cable routes with cut lengths, a check that no route runs through plastic, the slack a cable across a hinge needs, and a wiring table |
@@ -194,13 +195,13 @@ python -m pytest
 ```
 
 Runs every shipped model through every tool, and breaks models on purpose to prove each check can fail
-(an overlap, a blocked insertion path, a cable through a wall, a screw no tool can reach, a misspelt variable).
+(an overlap, a wall too thin to print, a blocked insertion path, a cable through a wall, a screw no tool can reach, a misspelt variable).
 About two minutes. The same tests run on Linux, Windows and macOS for every change to the template. In a
 model made from the template they still work: the ones about the template's own example skip themselves.
 
 ## Roadmap
 
-Ideas, not promises: living hinges and threads as library parts, a wall-thickness check for every part, 3MF
+Ideas, not promises: living hinges and threads as library parts, 3MF
 output with filaments assigned, nesting odd shapes when packing plates, free-space search at an angle, and
 nets coloured in the viewer. Issues and pull requests welcome.
 

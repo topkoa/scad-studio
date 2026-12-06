@@ -8,7 +8,8 @@ models with control software, each actuator) at its ends and middle; with three 
 combination of ends too. More than `check.overlap_mm3` (default 0.5 mm^3) of shared volume fails. Pairs meant
 to press together go in the manifest as "allow_overlap": [["a", "b"], ...].
 
-Printability, for every part not marked "kind": "bought": the mesh is closed, is one body, and fits the bed.
+Printability, for every part not marked "kind": "bought": the mesh is closed, is one body, fits the bed, and
+has no wall thinner than "min_wall" (default 0.8 mm; python -m studio.walls for the details and the options).
 
 Tool access, for every spot in the manifest's "access" list: a straight tool reaches it without passing through
 a part. {"name", "at": point(s), "from": direction the tool comes from, "tool_d": 6, "tool_len": 80,
@@ -23,7 +24,7 @@ fit), "without", "step", "pose", "part": a part the direction turns with}.
 
 Every overlap is reported with where it is, and drawn in red in out/check/.
 
-What this does NOT prove: wall thickness, holes that stop short, access to fasteners nobody declared, or whether a captive part can
+What this does NOT prove: that a wall is strong enough (only that it is thick enough to print), holes that stop short, access to fasteners nobody declared, or whether a captive part can
 actually be put in. Look at those with a cut view (viewer) or renders when a part's shape changes.
 """
 import itertools
@@ -347,10 +348,14 @@ def check(pr, log=print, pictures=True):
         report["collisions"].append(row)
     reach, blocked = access(np, trimesh, manifold3d, m, solids)
     problems += blocked
+    from .walls import walls                     # here, not at the top: walls imports this module
+    said = []
+    thickness, thin = walls(pr, pictures=pictures, log=said.append, loaded=(meshes, solids))
+    problems += thin
     slides, stuck, squeezed = insertion(np, manifold3d, m, solids, allowed, limit, flexible)
     problems += stuck
     notes += squeezed
-    report.update(poses_checked=len(all_poses), access=[r for r in reach if "spot" in r],
+    report.update(poses_checked=len(all_poses), walls=thickness, access=[r for r in reach if "spot" in r],
                   insertion=[r for r in slides if "part" in r], notes=notes, problems=problems)
     (pr.out / "check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     for n, row in report["parts"].items():
@@ -363,6 +368,8 @@ def check(pr, log=print, pictures=True):
     for r in slides:
         if "summary" in r:
             log(f"  insertion, {r['name']}: {r['summary']}")
+    for line in said:
+        log(line.replace("  ", "  walls, ", 1) if not line.startswith("      ") else line)
     for n in notes:
         log(f"  note: {n}")
     return problems

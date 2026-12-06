@@ -13,7 +13,8 @@ description: Run and interpret the design checks - collisions through every join
 - **Collisions.** Real boolean intersection of every pair of parts, at rest and with each joint (or each
   actuator, for software-driven models) at min, middle and max; with two or three of them, every
   combination of ends as well. More than 0.5 mm^3 shared fails, with the pose it was worst at.
-- **Printability**, for parts not marked `"kind": "bought"`: mesh closed, one body, fits `bed`.
+- **Printability**, for parts not marked `"kind": "bought"`: mesh closed, one body, fits `bed`, and no wall
+  thinner than `min_wall` (default 0.8 mm). See "Thin walls" below.
 - **Tool access**, for every spot in the manifest's `access` list: a straight tool (`tool_d` wide, `tool_len`
   long, coming from `from`) must reach it without passing through a part. Declaring them: `fasteners` skill.
 - **Insertion**, for every entry in the manifest's `insertion` list: the named parts are slid out of their
@@ -46,7 +47,30 @@ description: Run and interpret the design checks - collisions through every join
   its way in, the part hits that one over that stretch of the path. Change the path (another direction, a
   dog-leg `path`), open the way in the blocking part, or, if the blocker goes on later, give the entry its
   `"step"`. A clash only in the first millimetre or two is a snap or press fit: `"start": 2`.
+- `base: wall 0.6 mm thick (under 0.8; 0.49 at its thinnest) around [x, y, z], a patch A x B x C mm (picture:
+  out/walls/base.png)` — plastic too thin to print between two faces. Read the picture (the part see-through,
+  the thin places dotted red), then thicken the wall, move the hole or pocket that leaves it thin, or make
+  the cut shallower. See "Thin walls".
 - Don't raise `check.overlap_mm3` to make a failure go away.
+
+## Thin walls
+
+`python -m studio.walls [part ...] [--min MM]` is the same measurement on its own, with options. It covers
+the surface of every printed object with sample points and measures straight through to the far side; where
+two faces looking away from each other are closer than the limit, that is a thin wall. Typical finds: the
+floor left under a pocket or an engraving, the web between a hole and an edge or between two holes, a shell
+left thin by a cavity, a rib drawn at one line width.
+
+- The limit: `"min_wall": 0.8` at the top of the manifest (two lines from a 0.4 mm nozzle; use twice the
+  user's line width). One part can have its own: `{"name": "membrane", "min_wall": 0.4}`; `"min_wall": 0`
+  means don't measure that part, for something thin on purpose. Say so when you set it, and why.
+- Parts printed fused into another (`print_with`) are measured together with it: an inlay 0.6 mm deep is not
+  a thin wall, the plastic left behind it may be.
+- Corners, chamfers and countersink slopes are not walls and are left out. So are thin specks under 1 mm^2:
+  the fins between engraved letters (the count is printed; `--min-area 0` shows them).
+- It finds what cannot be printed, not what is too weak, and it does not know which way up the part prints:
+  0.4 mm is two sound layers lying flat and no wall at all standing up. Strength is still yours to judge.
+- Don't lower `min_wall` to make a failure go away unless the user's nozzle really is finer.
 
 ## Insertion paths: can it be put in?
 

@@ -34,6 +34,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `nets`, `loads`, `circuits` | Printed conductors, checked by `studio.circuits` (below) |
 | `allow_overlap` | Pairs of parts meant to interfere: `[["a", "b"]]` |
 | `check` | `{"overlap_mm3": 0.5}` collision threshold |
+| `min_wall` | Thinnest wall a printed part may have, mm (default 0.8: two lines from a 0.4 mm nozzle). Checked by `studio.check` and `studio.walls`. A part can carry its own `"min_wall"`; 0 on a part means it is not measured |
 | `actuators`, `inputs`, `indicators`, `control` | Control software (below) |
 
 ## Parts

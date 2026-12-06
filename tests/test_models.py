@@ -4,7 +4,7 @@ import zipfile
 
 import pytest
 
-from conftest import MODELS, edit, needs_openscad, template_model, tool
+from conftest import MODELS, edit, needs_openscad, needs_pictures, template_model, tool
 
 pytestmark = needs_openscad
 
@@ -61,6 +61,7 @@ def test_ids(exported, model):
     tool("ids", project=exported(model)).ok()
 
 
+@needs_pictures
 def test_render_makes_pictures(exported):
     pr = exported("examples/bracket")
     tool("render", "--views", "iso,front", project=pr).ok()
@@ -68,6 +69,7 @@ def test_render_makes_pictures(exported):
     assert len(pics) >= 2 and all(p.stat().st_size > 1000 for p in pics)
 
 
+@needs_pictures
 def test_guide(exported):
     pr = exported("examples/controlbox")
     tool("guide", "--size", "480x360", project=pr).ok()
@@ -105,6 +107,7 @@ def test_control_code_runs_in_the_simulator(exported):
     assert "arm_servo" in r.out
 
 
+@needs_pictures
 @template_model
 def test_showcase_frames(exported):
     pr = exported(".")
@@ -112,6 +115,7 @@ def test_showcase_frames(exported):
     assert len(list((pr / "out" / "showcase").rglob("*.png"))) >= 4
 
 
+@needs_pictures
 def test_release_bundle(exported):
     pr = exported("examples/bracket")
     tool("release", "--tag", "test", "--force", project=pr).ok()

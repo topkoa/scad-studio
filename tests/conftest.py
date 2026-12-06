@@ -42,6 +42,26 @@ template_model = pytest.mark.skipif(_root_name() != "hinged-box", reason="the ro
 needs_openscad = pytest.mark.skipif(not HAVE_OPENSCAD, reason="OpenSCAD not found")
 
 
+def _can_draw():
+    """Can OpenSCAD make a PNG here? Not on a machine without OpenGL (a Windows build server, for one)."""
+    if not HAVE_OPENSCAD:
+        return False
+    import tempfile
+    from studio.scadrun import ScadError, scad
+    with tempfile.TemporaryDirectory() as d:
+        src = Path(d) / "probe.scad"
+        src.write_text("cube(1);\n", encoding="utf-8")
+        try:
+            scad(["-o", Path(d) / "probe.png", "--imgsize=64,64", src])
+            return True
+        except ScadError:
+            return False
+
+
+CAN_DRAW = _can_draw()
+needs_pictures = pytest.mark.skipif(not CAN_DRAW, reason="OpenSCAD cannot draw pictures on this machine (no OpenGL)")
+
+
 class Result:
     def __init__(self, r):
         self.code = r.returncode

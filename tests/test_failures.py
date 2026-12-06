@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from conftest import edit, needs_openscad, template_model, tool
+from conftest import CAN_DRAW, edit, needs_openscad, template_model, tool
 
 pytestmark = needs_openscad
 
@@ -36,7 +36,7 @@ def test_overlap_is_found_and_located(variant):
     edit(pr / "model" / "spec.scad", "knuckle_gap = 0.4;", "knuckle_gap = -0.6;")
     r = tool("check", project=pr).fails("overlap", "around")
     assert "base" in r.out and "lid" in r.out
-    assert list((pr / "out" / "check").glob("overlap-*.png"))
+    assert list((pr / "out" / "check").glob("overlap-*.png")) or not CAN_DRAW
 
 
 @template_model

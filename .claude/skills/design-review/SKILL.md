@@ -34,7 +34,7 @@ For each part ask:
   longer than about 30 mm, features under 0.8 mm (two nozzle widths), tall thin parts that will wobble.
   Would turning it over or splitting it remove supports?
 - **Strength**: where does the load go? Layers that peel apart under that load (a hook, a clip, a post
-  printed lying the wrong way), sharp inside corners at the root of anything that bends, walls under 1.2 mm
+  printed lying the wrong way), sharp inside corners at the root of anything that bends, walls under 1.2 mm where they carry load (`python -m studio.walls --min 1.2` lists them; the 0.8 mm in `check` is only what can be printed)
   carrying anything, a screw boss with too little plastic round it (`fasteners` skill rules).
 - **Fits**: every pair of mating faces has a named clearance, and moving parts have 0.3 to 0.5 mm. Has a fit
   test been printed for this printer and filament (`fit-test` skill)? If not, that is a finding.

@@ -22,6 +22,7 @@ from . import locate
 BAD = re.compile(r"^(ERROR: *\S.*|.*Can't parse.*|WARNING: (Ignoring unknown (variable|function|module)|"
                  r"variable .* not specified as parameter|Can't (open|find)).*)", re.M)
 BARE = re.compile(r"^ERROR:\s*$", re.M)
+EMPTY = re.compile(r"^(ERROR: *)?Current top level object is empty\.?[ \t]*$", re.M | re.I)
 
 
 class ScadError(RuntimeError):
@@ -77,7 +78,8 @@ def scad(args, check=True, allow_empty=False, **kw):
     r.empty = "top level object is empty" in r.log.lower()
     if check:
         shown = " ".join(args)
-        m = BAD.search(r.log) or BARE.search(r.log)
+        said = EMPTY.sub("", r.log)             # newer builds report an empty model as an ERROR: judged below, not here
+        m = BAD.search(said) or BARE.search(said)
         if m or (r.returncode != 0 and not r.empty):
             raise ScadError(f"{m.group(0).strip() if m else 'OpenSCAD failed'}\n\nOpenSCAD run: {shown}\n{r.log[-1500:]}")
         if r.empty and not allow_empty:
