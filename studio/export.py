@@ -28,7 +28,7 @@ ECHO = re.compile(r'^ECHO: "STUDIO (\w+)=(.*)"\r?$', re.M)
 def model_hash(pr):
     h = hashlib.sha1(str(locate.openscad().path).encode())
     for f in sorted(pr.model.rglob("*")):
-        if f.is_file():
+        if f.is_file() and f.name != "printed.json":          # the print record (studio.printed) is not geometry
             h.update(f.relative_to(pr.model).as_posix().encode())
             h.update(f.read_bytes())
     return h.hexdigest()

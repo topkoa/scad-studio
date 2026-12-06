@@ -18,6 +18,12 @@ Filaments: the manifest's "filaments" table names the spools; a part's "filament
 a soft pad): both files are turned and placed together, so loaded together in a slicer they line up.
 Nothing here is specific to a printer or slicer: the output is plain STL plus a plan.
 
+Print settings: a part that must be printed a particular way says so with "print": {"settings": "strong"},
+naming an entry of the manifest's "print_settings" table, e.g.
+"print_settings": {"strong": {"label": "Strong", "walls": 4, "infill": "40 %", "notes": "takes the load"}}.
+The keys are yours (they are written out as given, for whatever slicer is used). out/print/settings.md lists
+which objects need which settings, and studio.plates keeps different settings on different plates.
+
 Each file holds only the part.
 """
 import json
@@ -131,7 +137,10 @@ def prep(pr, only=None, log=print):
             problems.append(f"{main['name']}: {size} mm does not fit the bed {bed} this way up")
         overhang = round(_support_area(placed), 1)
         qty = spec.get("qty", 1)
-        obj = {"object": main["name"], "qty": qty, "up_in_model": list(best_up), "size_mm": size, "fits_bed": fits,
+        sid = spec.get("settings")
+        if sid and sid not in m.get("print_settings", {}):
+            problems.append(f"{main['name']}: print settings {sid!r} are not in \"print_settings\"")
+        obj = {"object": main["name"], "qty": qty, "settings": sid, "up_in_model": list(best_up), "size_mm": size, "fits_bed": fits,
                "overhang_needing_support_mm2": overhang, "files": [], "advice": [],
                "filament_change_height_mm": _change_height(np, meshes, turn(best_up)) if extra else 0}
         for p in extra:                                  # two materials fused in one object: will they hold?
@@ -182,6 +191,21 @@ def prep(pr, only=None, log=print):
         problems.append(f"no filament chosen for: {', '.join(unassigned)}")
     (out / "report.json").write_text(json.dumps({"bed": bed, "parts": report, "objects": objects, "filaments": usage,
                                                  "problems": problems}, indent=1), encoding="utf-8")
+    classes = m.get("print_settings", {})
+    sheet = out / "settings.md"
+    if classes:
+        L = [f"# Print settings: {m.get('name', 'model')}", "",
+             "Objects not listed under a heading print with your usual settings.", ""]
+        for sid, c in classes.items():
+            who = [o["object"] for o in objects if o.get("settings") == sid]
+            L += [f"## {c.get('label', sid)}", ""] + [f"- {k}: {v}" for k, v in c.items() if k != "label"]
+            L += ["", "Objects: " + (", ".join(f"`{n}.stl`" for n in who) or "none"), ""]
+        plain = [o["object"] for o in objects if not o.get("settings")]
+        if plain:
+            L += ["## Usual settings", "", "Objects: " + ", ".join(f"`{n}.stl`" for n in plain), ""]
+        sheet.write_text("\n".join(L), encoding="utf-8")
+    elif sheet.exists():
+        sheet.unlink()
     plan = out / "filaments.md"
     if filaments:
         plan.write_text(_plan(m, objects, usage, report), encoding="utf-8")

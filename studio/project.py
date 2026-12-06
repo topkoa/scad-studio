@@ -219,6 +219,12 @@ def validate(m):
         _need(isinstance(h, dict) and isinstance(h.get("item"), str) and h["item"], 'hardware: each entry needs an "item" text')
         _need(isinstance(h.get("qty", 1), int) and not isinstance(h.get("qty", 1), bool) and h.get("qty", 1) > 0,
               f"hardware {h['item']!r}: \"qty\" must be a whole number above 0")
+    classes = m.get("print_settings", {})
+    _need(isinstance(classes, dict) and all(isinstance(c, dict) for c in classes.values()),
+          '"print_settings" must be an object: {"strong": {"label": "Strong", "walls": 4, ...}}')
+    for p in parts:
+        sid = p["print"].get("settings") if isinstance(p.get("print"), dict) else None
+        _need(sid is None or sid in classes, f"part {p['name']}: print settings {sid!r} are not in \"print_settings\"")
     for p in parts:
         if "qty" in p:
             _need(isinstance(p["qty"], int) and not isinstance(p["qty"], bool) and p["qty"] > 0, f"part {p['name']}: \"qty\" must be a whole number above 0")

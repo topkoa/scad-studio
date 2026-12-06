@@ -4,10 +4,14 @@
   "units": "mm",
   "source": "model/parts.scad",
   "bed": [220, 220, 250],
+  "print_settings": {
+    "strong": {"label": "Strong", "walls": 4, "infill": "40 %", "notes": "it carries load: layers run along the legs, not across the bend"}
+  },
   "parts": [
-    {"name": "bracket", "label": "Bracket", "color": "#c9ced6"}
+    {"name": "bracket", "label": "Bracket", "color": "#c9ced6", "print": {"settings": "strong"}}
   ],
   "hardware": [
-    {"item": "M4 screw", "qty": 2, "for": "one through each leg", "note": "length and type to suit what it is fixed to"}
+    {"item": "M4 screw", "qty": 2, "for": "one through each leg", "note": "length and type to suit what it is fixed to",
+     "supplier": "hardware shop", "pack": 10, "price": 2.5, "status": "have"}
   ]
 }

@@ -2,6 +2,8 @@
 
     python -m studio.sheet                  # out/sheet/parts.html, parts.md, parts.json, img/*.png
     python -m studio.sheet --no-pictures    # skip the pictures (quicker)
+    python -m studio.sheet --outlines       # also out/sheet/outlines.html: every printed part's outline at real size
+    python -m studio.sheet --builds 3       # shopping for three of them
 
 Everything comes from the manifest and the exported meshes:
   printed parts   every part not marked "kind": "bought" or "print": false; quantity from "print": {"qty": n}
@@ -10,6 +12,13 @@ Everything comes from the manifest and the exported meshes:
   hardware        things too small to model, from the manifest's top-level list:
                   "hardware": [{"item": "M3 x 8 screw", "qty": 4, "for": "lid to base", "note": "..."}]
   steps           the manifest's assembly steps
+  shopping        out/sheet/buy.md: what to buy by supplier, in packs, with cost. Any hardware row or bought part
+                  may carry "supplier", "price" (of one pack), "pack" (pieces in a pack, default 1), "url",
+                  "status" ("have", "ordered": left out of what is still to buy). For rows the model prints
+                  ("hardware": "$name") and to keep the parts list clean, the same fields can go in a table
+                  keyed by the item's text: "buy": {"M3 heat-set insert": {"supplier": ..., "pack": 100, "price": 6}}
+  outlines        with --outlines: each printed part's footprint as it lies on the bed, drawn 1:1, to lay loose
+                  parts on and tell look-alikes apart. Print the page at 100 % and check its 50 mm bar.
 
 Weights are for a solid part: an upper limit. A print with sparse infill uses less; the slicer has the real figure.
 """
@@ -26,6 +35,9 @@ from .render import VIEWS
 from .scadrun import scad
 
 
+BUY_FIELDS = ("supplier", "price", "pack", "url", "status")
+
+
 def _printed(p):
     return p.get("kind") != "bought" and p.get("print") is not False
 
@@ -38,8 +50,91 @@ def hardware(m):
             h = dict(zip(("item", "qty", "for", "note"), h))
         if not isinstance(h, dict) or not h.get("item"):
             raise ValueError(f'hardware: each row needs an item, as {{"item": ..., "qty": ...}} or [item, qty, for, note]: {h!r}')
-        out.append({"item": str(h["item"]), "qty": int(h.get("qty", 1)), "for": h.get("for", ""), "note": h.get("note", "")})
+        out.append({"item": str(h["item"]), "qty": int(h.get("qty", 1)), "for": h.get("for", ""), "note": h.get("note", ""),
+                    **{k: h[k] for k in BUY_FIELDS if k in h}})
     return out
+
+
+def shopping(m, d, builds=1):
+    """Everything to buy as rows {item, qty, packs, pack, price, cost, supplier, url, status}, with the "buy" table laid over."""
+    table = m.get("buy", {})
+    rows = {}
+    for src in d["bought"] + d["hardware"]:
+        r = rows.setdefault(src["item"], {"item": src["item"], "qty": 0, "for": []})
+        r["qty"] += src["qty"] * builds
+        if src.get("for"):
+            r["for"].append(src["for"])
+        r.update({k: src[k] for k in BUY_FIELDS if k in src})
+        r.update({k: v for k, v in table.get(src["item"], {}).items() if k in BUY_FIELDS})
+    out = []
+    for r in rows.values():
+        pack = max(int(r.get("pack", 1)), 1)
+        r["pack"], r["packs"] = pack, -(-r["qty"] // pack)
+        r["cost"] = round(r["packs"] * r["price"], 2) if isinstance(r.get("price"), (int, float)) else None
+        r["status"] = str(r.get("status", "to buy")).lower()
+        r["supplier"] = r.get("supplier") or "(no supplier chosen)"
+        out.append(r)
+    return sorted(out, key=lambda r: (r["supplier"].startswith("("), r["supplier"].lower(), r["item"].lower()))
+
+
+def buy_list(m, rows, builds=1):
+    cur = m.get("currency", "")
+    money = lambda v: f"{v:.2f}{' ' + cur if cur else ''}"
+    L = [f"# Shopping list: {m.get('name', 'model')}" + (f" (x{builds})" if builds != 1 else ""), ""]
+    todo = [r for r in rows if r["status"] not in ("have", "ordered")]
+    total = sum(r["cost"] or 0 for r in todo)
+    unpriced = [r["item"] for r in todo if r["cost"] is None]
+    L += [f"Still to buy: {len(todo)} of {len(rows)} item(s)" + (f", {money(total)}" if total else "")
+          + (f" plus {len(unpriced)} with no price" if unpriced else "") + ".", ""]
+    for sup in dict.fromkeys(r["supplier"] for r in rows):
+        mine = [r for r in rows if r["supplier"] == sup]
+        sub = sum(r["cost"] or 0 for r in mine if r["status"] not in ("have", "ordered"))
+        L += [f"## {sup}" + (f": {money(sub)}" if sub else ""), "", "| | Item | Need | Buy | Cost | For |", "|---|---|---|---|---|---|"]
+        for r in mine:
+            box = {"have": "have", "ordered": "ordered"}.get(r["status"], "[ ]")
+            buy = f"{r['packs']} x pack of {r['pack']}" if r["pack"] > 1 else str(r["packs"])
+            item = f"[{r['item']}]({r['url']})" if r.get("url") else r["item"]
+            L.append(f"| {box} | {item} | {r['qty']} | {buy} | {money(r['cost']) if r['cost'] is not None else '-'} | {'; '.join(r['for'])} |")
+        L.append("")
+    return "\n".join(L)
+
+
+def outlines(pr, out, log=print):
+    """Each printed object's footprint as it lies on the bed, at real size: out/sheet/outline/*.svg and outlines.html."""
+    import os
+    from .print_prep import prep
+    report, _ = prep(pr, log=lambda s: None)
+    m = pr.resolved()
+    by = {p["name"]: p for p in m["parts"]}
+    folder = out / "outline"
+    folder.mkdir(parents=True, exist_ok=True)
+    mains = [n for n, r in report.items() if not r["printed_with"]]
+
+    def one(n):
+        src = folder / f"{n}.scad"
+        rel = os.path.relpath(pr.out / "print" / f"{n}.stl", folder).replace(chr(92), "/")
+        src.write_text(f'projection() import("{rel}", convexity = 10);\n', encoding="utf-8")
+        scad(["-o", folder / f"{n}.svg", src])
+        src.unlink()
+        return n
+    with ThreadPoolExecutor(4) as ex:
+        done = list(ex.map(one, mains))
+    e = html.escape
+    H = ["<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Outlines at real size</title><style>",
+         "body{font:13px/1.4 system-ui,sans-serif;color:#1c1f24;margin:10mm}h1{font-size:18px;margin:0 0 2mm}",
+         ".bar{width:50mm;height:3mm;background:#1c1f24;margin:2mm 0}.p{display:inline-block;margin:0 6mm 8mm 0;vertical-align:top;break-inside:avoid}",
+         ".p img{display:block;border:0.2mm dashed #9aa1ab}@page{margin:8mm}",
+         f"</style></head><body><h1>{e(m.get('name', 'model'))}: outlines at real size</h1>",
+         "<div>Print at 100 % (no \"fit to page\"). This bar must measure 50 mm:</div><div class='bar'></div>"]
+    for n in done:
+        p, r = by[n], report[n]
+        H.append(f"<div class='p'><img src='outline/{e(n)}.svg' alt=''><b>{e(p.get('label') or n)}</b>"
+                 f"{' &middot; marked <b>' + e(p['id']) + '</b>' if p.get('id') else ''}"
+                 f"{' &middot; x' + str(r['qty']) if r['qty'] != 1 else ''}<br>{r['size_mm'][0]:g} x {r['size_mm'][1]:g} mm, {r['size_mm'][2]:g} tall</div>")
+    H.append("</body></html>")
+    (out / "outlines.html").write_text("\n".join(H), encoding="utf-8")
+    log(f"  {len(done)} outline(s)")
+    return done
 
 
 def collect(pr):
@@ -58,7 +153,8 @@ def collect(pr):
         label = p.get("label") or n
         if p.get("kind") == "bought":
             key = p.get("item") or label
-            b = bought.setdefault(key, {"item": key, "qty": 0, "parts": [], "size_mm": size, "note": p.get("note", "")})
+            b = bought.setdefault(key, {"item": key, "qty": 0, "parts": [], "size_mm": size, "note": p.get("note", ""),
+                                        **{k: p[k] for k in BUY_FIELDS if k in p}})
             b["qty"] += p.get("qty", 1)
             b["parts"].append(n)
         elif p.get("print") is False:
@@ -214,7 +310,7 @@ def page(d, pics):
     return "\n".join(H)
 
 
-def build(pr, with_pictures=True, log=print):
+def build(pr, with_pictures=True, with_outlines=False, builds=1, log=print):
     d = collect(pr)
     out = pr.out / "sheet"
     if out.exists():
@@ -224,24 +320,34 @@ def build(pr, with_pictures=True, log=print):
     (out / "parts.json").write_text(json.dumps(d, indent=1), encoding="utf-8")
     (out / "parts.md").write_text(markdown(d, pics), encoding="utf-8")
     (out / "parts.html").write_text(page(d, pics), encoding="utf-8")
+    d["shopping"] = shopping(pr.resolved(), d, builds)
+    if d["shopping"]:
+        (out / "buy.md").write_text(buy_list(pr.resolved(), d["shopping"], builds), encoding="utf-8")
+        (out / "buy.json").write_text(json.dumps(d["shopping"], indent=1), encoding="utf-8")
+    if with_outlines:
+        outlines(pr, out, log)
     return d
 
 
 def main():
     ap = args(__doc__.split("\n")[0])
     ap.add_argument("--no-pictures", action="store_true", help="skip the part pictures")
+    ap.add_argument("--outlines", action="store_true", help="also draw every printed part's outline at real size")
+    ap.add_argument("--builds", type=int, default=1, help="how many of the model the shopping list is for")
     a = ap.parse_args()
     pr = Project(a.project)
     try:
         export(pr, log=lambda s: None)
-        d = build(pr, not a.no_pictures)
+        d = build(pr, not a.no_pictures, a.outlines, max(a.builds, 1))
     except Exception as e:
         print(f"SHEET FAILED\n{e}", file=sys.stderr)
         return 2
     print(f"{sum(r['qty'] for r in d['printed'])} piece(s) to print in {len(d['printed'])} part(s), "
           f"{sum(b['qty'] for b in d['bought']) + sum(h.get('qty', 1) for h in d['hardware'])} to buy, "
           f"{sum(u['solid_weight_g'] for u in d['filaments']):.0f} g of filament at most")
-    print("out/sheet/parts.html  (open it in a browser, or print it)\nout/sheet/parts.md\nout/sheet/parts.json")
+    print("out/sheet/parts.html  (open it in a browser, or print it)\nout/sheet/parts.md\nout/sheet/parts.json"
+          + ("\nout/sheet/buy.md  (shopping list by supplier)" if d["shopping"] else "")
+          + ("\nout/sheet/outlines.html  (print at 100 %)" if a.outlines else ""))
     return 0
 
 

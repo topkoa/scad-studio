@@ -70,7 +70,7 @@ def pack(items, bed_w, bed_h, gap, can_join):
     return [p["items"] for p in plates if p["items"]], left
 
 
-def build(pr, mix=False, slots=4, gap=6.0, margin=5.0, log=print):
+def build(pr, mix=False, slots=4, gap=6.0, margin=5.0, mix_settings=False, log=print):
     try:
         import numpy as np
         import trimesh
@@ -91,19 +91,21 @@ def build(pr, mix=False, slots=4, gap=6.0, margin=5.0, log=print):
             for mir in ([False, True] if mirrored else [False]):
                 items.append({"object": o["object"], "label": labels[o["object"]] + (" (mirrored)" if mir else ""), "copy": copy + 1,
                               "of": o["qty"], "w": o["size_mm"][0], "h": o["size_mm"][1], "z": o["size_mm"][2], "key": key,
+                              "settings": o.get("settings") or "",
                               "files": [(n, fid, report[n]["files"][1 if mir else 0]) for n, fid in parts],
                               "weight_g": sum(report[n]["solid_weight_g"] for n, _ in parts)})
     bw, bh = bed[0] - 2 * margin, bed[1] - 2 * margin
     if mix:
         groups = {(): items}
-        can_join = lambda on_plate, it: len(set(it["key"]).union(*(i["key"] for i in on_plate))) <= slots
+        can_join = lambda on_plate, it: (len(set(it["key"]).union(*(i["key"] for i in on_plate))) <= slots
+                                         and (mix_settings or all(i["settings"] == it["settings"] for i in on_plate)))
         too_many = [it["label"] for it in items if len(it["key"]) > slots]
         if too_many:
             problems.append(f"needs more than {slots} filaments in one object: {', '.join(sorted(set(too_many)))} (raise --slots)")
     else:
         groups = {}
         for it in items:
-            groups.setdefault(it["key"], []).append(it)
+            groups.setdefault((it["key"], "" if mix_settings else it["settings"]), []).append(it)
         can_join = lambda on_plate, it: True
     out = pr.out / "print" / "plates"
     if out.exists():
@@ -111,7 +113,8 @@ def build(pr, mix=False, slots=4, gap=6.0, margin=5.0, log=print):
     out.mkdir(parents=True)
     cx, cy = bed[0] / 2, bed[1] / 2
     plates = []
-    for key in sorted(groups):
+    classes = m.get("print_settings", {})
+    for key in sorted(groups, key=str):
         packed, left = pack(groups[key], bw, bh, gap, can_join)
         for it in left:
             problems.append(f"{it['label']}: {it['w']} x {it['h']} mm does not fit a {bed[0]} x {bed[1]} mm bed with a {margin} mm margin")
@@ -134,7 +137,7 @@ def build(pr, mix=False, slots=4, gap=6.0, margin=5.0, log=print):
                     by_fil.setdefault(fid, []).append(t)
                 pieces.append({"object": it["object"], "label": it["label"], "copy": it["copy"], "of": it["of"], "turned": turned,
                                "x": round(tx - w / 2, 1), "y": round(ty - h / 2, 1), "w": round(w, 1), "h": round(h, 1), "z": it["z"],
-                               "filaments": [fid for _, fid, _ in it["files"]], "weight_g": it["weight_g"]})
+                               "filaments": [fid for _, fid, _ in it["files"]], "weight_g": it["weight_g"], "settings": it["settings"]})
             folder = out / f"plate-{n}"
             folder.mkdir()
             files = []
@@ -156,7 +159,8 @@ def build(pr, mix=False, slots=4, gap=6.0, margin=5.0, log=print):
                         or a["y"] + a["h"] + gap <= b["y"] + 0.01 or b["y"] + b["h"] + gap <= a["y"] + 0.01, f"plate {n}: {a['label']} and {b['label']} overlap"
             families = sorted({F.family(f["material"]) for f in files if f["material"]})
             plates.append({"plate": n, "folder": f"plate-{n}", "files": files, "pieces": pieces, "height_mm": max(p["z"] for p in pieces),
-                           "solid_weight_g": round(sum(p["weight_g"] for p in pieces), 1), "material_families": families})
+                           "solid_weight_g": round(sum(p["weight_g"] for p in pieces), 1), "material_families": families,
+                           "settings": [{"id": s, **classes.get(s, {})} for s in sorted({p["settings"] for p in pieces}) if s]})
             log(f"  plate {n}: {len(pieces)} piece(s), {len(files)} filament(s), {plates[-1]['height_mm']:g} mm tall")
     result = {"bed": bed, "gap_mm": gap, "margin_mm": margin, "mix": mix, "slots": slots if mix else None, "plates": plates, "problems": problems}
     (out / "plates.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
@@ -212,6 +216,9 @@ def plan(m, r):
             L.append(f"| `{f['file']}` | {f['label']} | {f['material'] or '-'} | {f['slot'] if f['slot'] is not None else '-'} |")
         L += ["", "On it: " + ", ".join(q["label"] + (f" {q['copy']}/{q['of']}" if q["of"] > 1 else "") + (" (turned a quarter)" if q["turned"] else "")
                                          for q in p["pieces"]) + "."]
+        for s in p.get("settings", []):
+            L += ["", f"Print settings, **{s.get('label', s['id'])}**: " + "; ".join(f"{k} {v}" for k, v in s.items() if k not in ("id", "label"))
+                  + (" (for: " + ", ".join(sorted({q["label"] for q in p["pieces"] if q["settings"] == s["id"]})) + ")" if len(p["settings"]) > 1 or any(not q["settings"] for q in p["pieces"]) else "")]
         if len(p["material_families"]) > 1:
             L += ["", f"Note: this plate mixes {' and '.join(p['material_families'])}: bed and chamber settings must suit all of them."]
         L.append("")
@@ -224,13 +231,14 @@ def main():
     ap = args(__doc__.split("\n")[0])
     ap.add_argument("--mix", action="store_true", help="multi-filament printer: let objects in different filaments share a plate")
     ap.add_argument("--slots", type=int, default=4, help="with --mix: most different filaments on one plate (default 4)")
+    ap.add_argument("--mix-settings", action="store_true", help="let objects with different print settings share a plate (set them per object in the slicer)")
     ap.add_argument("--gap", type=float, default=6.0, help="space between pieces, mm (default 6)")
     ap.add_argument("--margin", type=float, default=5.0, help="space kept free at the bed edge, mm (default 5)")
     a = ap.parse_args()
     pr = Project(a.project)
     try:
         export(pr, log=lambda s: None)
-        r = build(pr, a.mix, a.slots, a.gap, a.margin)
+        r = build(pr, a.mix, a.slots, a.gap, a.margin, a.mix_settings)
     except Exception as e:
         print(f"PLATES FAILED\n{e}", file=sys.stderr)
         return 2
