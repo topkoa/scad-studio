@@ -5,7 +5,8 @@
     python -m studio.update --from <git url or folder>     # another copy of the template (a fork)
 
 Only the template's own files are touched: studio/, viewer/, .claude/skills/, .claude/settings.json,
-docs/patterns/, docs/MANIFEST.md, CLAUDE.md, model/art.scad, model/fasteners.scad, examples/, requirements.txt, .gitignore,
+docs/patterns/, docs/MANIFEST.md, CLAUDE.md, model/art.scad, model/fasteners.scad, model/electrics.scad,
+examples/, requirements.txt, .gitignore,
 .gitattributes. Your model, control code, brief, log and README are never touched.
 
 How it decides, per file, with no record of when the project was created: a file here that is identical to
@@ -29,7 +30,7 @@ from .project import args
 
 DEFAULT_REPO = "https://github.com/topkoa/scad-studio.git"
 TEMPLATE_PATHS = ["studio", "viewer", ".claude/skills", ".claude/settings.json", "docs/patterns", "docs/MANIFEST.md",
-                  "CLAUDE.md", "model/art.scad", "model/fasteners.scad", "examples", "requirements.txt", ".gitignore", ".gitattributes"]
+                  "CLAUDE.md", "model/art.scad", "model/fasteners.scad", "model/electrics.scad", "examples", "requirements.txt", ".gitignore", ".gitattributes"]
 SKIP_DIRS = {"__pycache__", "out", "renders", ".git"}
 
 

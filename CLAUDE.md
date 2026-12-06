@@ -22,7 +22,8 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 - `model/` — the design. `studio.json` (manifest: parts, colours, joints, explode, actuators), `spec.scad`
   (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
   on faces) and `art/` (SVG and font files), `fasteners.scad` (holes for screws, heat-set inserts, nuts,
-  magnets). Project-owned, except the two libraries `art.scad` and `fasteners.scad`, which the template updates.
+  magnets), `electrics.scad` (conductive traces, touch pads, terminals, pin headers). Project-owned, except
+  the libraries `art.scad`, `fasteners.scad` and `electrics.scad`, which the template updates.
 - `control/` — control software, only for models driven by code (`logic` skill). Project-owned.
 - `studio/`, `viewer/`, `.claude/`, `docs/patterns/` — the tooling. Template-owned: fix bugs here if you must,
   but don't put project-specific things in them.
@@ -41,6 +42,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.check` | Collisions through each joint's travel + closed / one body / fits the bed + a tool reaches every spot in the manifest's `access` list |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
 | `python -m studio.plates [--mix --slots N]` | Print files packed onto plates, one per print job: `out/print/plates/` with a plan and a drawing |
+| `python -m studio.circuits [--measured NET=OHMS ...]` | Printed conductors: resistance of each net, opens, shorts, current in each load; resistivity from coupon readings |
 | `python -m studio.ids` | Suggest a hidden spot on each part for a small engraved ID (`art_id` in `art.scad`) |
 | `python -m studio.sheet` | Parts sheet in `out/sheet/`: what to print, what to buy, filament weights, assembly steps |
 | `python -m studio.art check art/x.svg --width 30` / `check --text "..." --font "..."` / `fonts [word]` | Check an SVG or text at its final size (dropped elements, too-thin features, missing font) with a picture; list fonts |
@@ -49,8 +51,8 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`,
-`check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `part-ids`, `parts-sheet`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, fasteners, multi-filament and flexible
-parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
+`check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `circuits`, `part-ids`, `parts-sheet`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, fasteners, printed circuits, multi-filament and
+flexible parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
 

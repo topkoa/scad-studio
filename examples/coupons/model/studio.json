@@ -1,0 +1,281 @@
+{
+ "name": "coupons",
+ "description": "Test pieces for a conductive filament: measure them, then tell studio.circuits what you read.",
+ "units": "mm",
+ "source": "model/parts.scad",
+ "bed": [
+  220,
+  220,
+  250
+ ],
+ "filaments": {
+  "cond": {
+   "label": "Conductive PLA",
+   "material": "PLA",
+   "color": "#33363b",
+   "conductive": true,
+   "resistivity_ohm_cm": 30,
+   "resistivity_z_ohm_cm": 115,
+   "notes": "resistivity here is a placeholder: replace it with what the coupons measure"
+  }
+ },
+ "parts": [
+  {
+   "name": "strip_30",
+   "label": "Strip 30 mm",
+   "filament": "cond",
+   "group": "strip"
+  },
+  {
+   "name": "strip_60",
+   "label": "Strip 60 mm",
+   "filament": "cond",
+   "group": "strip"
+  },
+  {
+   "name": "strip_120",
+   "label": "Strip 120 mm",
+   "filament": "cond",
+   "group": "strip"
+  },
+  {
+   "name": "bar_z_15",
+   "label": "Upright bar 15 mm",
+   "filament": "cond",
+   "group": "bar"
+  },
+  {
+   "name": "bar_z_30",
+   "label": "Upright bar 30 mm",
+   "filament": "cond",
+   "group": "bar"
+  },
+  {
+   "name": "contact_insert",
+   "label": "Contacts: heat-set inserts",
+   "filament": "cond",
+   "group": "contact"
+  },
+  {
+   "name": "contact_pin",
+   "label": "Contacts: staked pins",
+   "filament": "cond",
+   "group": "contact"
+  },
+  {
+   "name": "contact_wire",
+   "label": "Contacts: staked wire",
+   "filament": "cond",
+   "group": "contact"
+  },
+  {
+   "name": "contact_screw",
+   "label": "Contacts: screw clamps",
+   "filament": "cond",
+   "group": "contact"
+  },
+  {
+   "name": "contact_bare",
+   "label": "Contacts: bare (tape, paint, clips)",
+   "filament": "cond",
+   "group": "contact"
+  }
+ ],
+ "nets": [
+  {
+   "name": "strip_30",
+   "kind": "signal",
+   "parts": [
+    "strip_30"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$strip_30_a",
+     "r": 2.5
+    },
+    {
+     "name": "b",
+     "at": "$strip_30_b",
+     "r": 2.5
+    }
+   ],
+   "fit": "xy"
+  },
+  {
+   "name": "strip_60",
+   "kind": "signal",
+   "parts": [
+    "strip_60"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$strip_60_a",
+     "r": 2.5
+    },
+    {
+     "name": "b",
+     "at": "$strip_60_b",
+     "r": 2.5
+    }
+   ],
+   "fit": "xy"
+  },
+  {
+   "name": "strip_120",
+   "kind": "signal",
+   "parts": [
+    "strip_120"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$strip_120_a",
+     "r": 2.5
+    },
+    {
+     "name": "b",
+     "at": "$strip_120_b",
+     "r": 2.5
+    }
+   ],
+   "fit": "xy"
+  },
+  {
+   "name": "bar_z_15",
+   "kind": "signal",
+   "parts": [
+    "bar_z_15"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$bar_z_15_a",
+     "r": 2.5
+    },
+    {
+     "name": "b",
+     "at": "$bar_z_15_b",
+     "r": 2.5
+    }
+   ],
+   "fit": "z"
+  },
+  {
+   "name": "bar_z_30",
+   "kind": "signal",
+   "parts": [
+    "bar_z_30"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$bar_z_30_a",
+     "r": 2.5
+    },
+    {
+     "name": "b",
+     "at": "$bar_z_30_b",
+     "r": 2.5
+    }
+   ],
+   "fit": "z"
+  },
+  {
+   "name": "contact_insert",
+   "kind": "signal",
+   "parts": [
+    "contact_insert"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$contact_insert_a",
+     "r": 3.5
+    },
+    {
+     "name": "b",
+     "at": "$contact_insert_b",
+     "r": 3.5
+    }
+   ]
+  },
+  {
+   "name": "contact_pin",
+   "kind": "signal",
+   "parts": [
+    "contact_pin"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$contact_pin_a",
+     "r": 3.5
+    },
+    {
+     "name": "b",
+     "at": "$contact_pin_b",
+     "r": 3.5
+    }
+   ]
+  },
+  {
+   "name": "contact_wire",
+   "kind": "signal",
+   "parts": [
+    "contact_wire"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$contact_wire_a",
+     "r": 3.5
+    },
+    {
+     "name": "b",
+     "at": "$contact_wire_b",
+     "r": 3.5
+    }
+   ]
+  },
+  {
+   "name": "contact_screw",
+   "kind": "signal",
+   "parts": [
+    "contact_screw"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$contact_screw_a",
+     "r": 3.5
+    },
+    {
+     "name": "b",
+     "at": "$contact_screw_b",
+     "r": 3.5
+    }
+   ]
+  },
+  {
+   "name": "contact_bare",
+   "kind": "signal",
+   "parts": [
+    "contact_bare"
+   ],
+   "pads": [
+    {
+     "name": "a",
+     "at": "$contact_bare_a",
+     "r": 3.5
+    },
+    {
+     "name": "b",
+     "at": "$contact_bare_b",
+     "r": 3.5
+    }
+   ]
+  }
+ ]
+}

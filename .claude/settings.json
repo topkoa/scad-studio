@@ -12,6 +12,7 @@
       "Bash(python -m studio.sheet:*)",
       "Bash(python -m studio.plates:*)",
       "Bash(python -m studio.ids:*)",
+      "Bash(python -m studio.circuits:*)",
       "Bash(python -m studio.update)",
       "Bash(python -m studio.sim.run:*)"
     ]

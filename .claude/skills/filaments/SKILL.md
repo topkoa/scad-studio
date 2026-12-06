@@ -3,6 +3,8 @@ name: filaments
 description: Give each part its own filament - colour and material (PLA, PETG, flexible TPU, anything) - including parts printed fused together as one multi-filament object (inlays, lettering, soft pads, seals), and produce a filament plan for slicing. Use when the user mentions colours, materials, TPU or flexible parts, multi-colour or multi-material printing, an AMS / MMU / toolchanger / multi-filament printer, or asks which part prints in what.
 ---
 
+Conductive filament (printed wiring, touch pads): the `circuits` skill.
+
 # Filaments: a colour and a material per part
 
 Nothing here is tied to a printer or slicer. The model says which part is which filament; the tools turn

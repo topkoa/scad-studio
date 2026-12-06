@@ -14,6 +14,7 @@ Motion (no code needed):
 Joining parts:
 
 - [fasteners.md](fasteners.md) — screws, heat-set threaded inserts, nut traps, magnets: hole sizes, design rules, hardware list, tool access
+- [printed-circuits.md](printed-circuits.md) — conductive filament: traces, touch pads, LEDs, joining wires and plugs, measuring a filament
 
 Surface and printing:
 
@@ -29,5 +30,5 @@ Control software:
 - [hardware-driver.md](hardware-driver.md) — running the same code on a Raspberry Pi with real servos
 - [porting-firmware.md](porting-firmware.md) — when the target is an Arduino or other microcontroller
 
-Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts),
+Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts), `examples/lightpad/` (printed wiring),
 `examples/waver/` (servo, button, light, two behaviours).

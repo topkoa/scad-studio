@@ -146,6 +146,28 @@ def validate(m):
             _need(n in names, f"{w}: \"without\" names unknown part {n!r}")
         for j in a.get("pose", {}):
             _need(j in joints, f"{w}: \"pose\" names unknown joint {j!r}")
+    nets = m.get("nets", [])
+    _need(isinstance(nets, list), '"nets" must be a list')
+    net_pads = {}
+    for net in nets:
+        _need(isinstance(net, dict) and isinstance(net.get("name"), str), 'nets: each entry needs a "name"')
+        w = f"net {net['name']!r}"
+        _need(net["name"] not in net_pads, f"{w}: defined twice")
+        _need(isinstance(net.get("parts"), list) and net["parts"], f'{w}: needs "parts", the conductive part(s) it is made of')
+        for n in net["parts"]:
+            _need(n in names, f"{w}: unknown part {n!r}")
+        pads = net.get("pads", [])
+        _need(isinstance(pads, list), f'{w}: "pads" must be a list of {{"name", "at"}}')
+        for pad in pads:
+            _need(isinstance(pad, dict) and isinstance(pad.get("name"), str), f'{w}: each pad needs a "name"')
+            _vec(pad.get("at"), f"{w}, pad {pad['name']}: \"at\"")
+        net_pads[net["name"]] = [pad["name"] for pad in pads]
+    for ld in m.get("loads", []):
+        _need(isinstance(ld, dict) and isinstance(ld.get("name"), str), 'loads: each entry needs a "name"')
+        _need(isinstance(ld.get("through"), list) and ld["through"], f'load {ld["name"]!r}: needs "through": [[net, from pad, to pad], ...]')
+        for hop in ld["through"]:
+            _need(isinstance(hop, list) and len(hop) == 3 and hop[0] in net_pads and hop[1] in net_pads[hop[0]] and hop[2] in net_pads[hop[0]],
+                  f"load {ld['name']!r}: {hop!r} must be [net, from pad, to pad] with a net and pads that exist")
     for h in hardware:
         _need(isinstance(h, dict) and isinstance(h.get("item"), str) and h["item"], 'hardware: each entry needs an "item" text')
         _need(isinstance(h.get("qty", 1), int) and not isinstance(h.get("qty", 1), bool) and h.get("qty", 1) > 0,

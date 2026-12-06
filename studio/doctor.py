@@ -30,9 +30,9 @@ def main():
         for other in found:
             if other.path != exe.path:
                 print(f"       also found: {other.version} {other.path}")
-    missing = [p for p in ("numpy", "trimesh", "manifold3d") if importlib.util.find_spec(p) is None]
+    missing = [p for p in ("numpy", "trimesh", "manifold3d", "scipy") if importlib.util.find_spec(p) is None]
     row(None if missing else True, "Python packages for check / print_prep",
-        f"missing {', '.join(missing)}: pip install -r requirements.txt (the viewer works without them)" if missing else "numpy, trimesh, manifold3d")
+        f"missing {', '.join(missing)}: pip install -r requirements.txt (the viewer works without them)" if missing else "numpy, trimesh, manifold3d, scipy")
     try:
         m = Project(a.project).manifest()
         row(True, "model/studio.json", f"{m.get('name', '?')}: {len(m['parts'])} part(s), {len(m.get('joints', {}))} joint(s)"

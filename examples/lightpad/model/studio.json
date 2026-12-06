@@ -1,0 +1,38 @@
+{
+  "name": "lightpad",
+  "description": "Example of printed wiring: a touch pad and an LED joined to screw terminals by traces in conductive filament.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "filaments": {
+    "body": {"label": "Ivory PLA", "material": "PLA", "color": "#e8e4d8", "slot": 1},
+    "cond": {"label": "Conductive PLA", "material": "PLA", "color": "#33363b", "slot": 2, "conductive": true,
+             "resistivity_ohm_cm": 30, "resistivity_z_ohm_cm": 115,
+             "notes": "resistivity is a placeholder: measure yours with examples/coupons"}
+  },
+  "parts": [
+    {"name": "body", "label": "Body", "filament": "body", "explode": [0, 0, 0]},
+    {"name": "traces", "label": "Printed wiring", "filament": "cond", "print_with": "body", "parent": "body", "explode": [0, 0, 25]}
+  ],
+  "nets": [
+    {"name": "touch", "kind": "touch", "parts": ["traces"],
+     "pads": [{"name": "terminal", "at": "$term_touch", "r": 3.5}, {"name": "pad", "at": "$touch_pad", "r": 3}]},
+    {"name": "led_plus", "kind": "led", "parts": ["traces"],
+     "pads": [{"name": "terminal", "at": "$term_plus", "r": 3.5}, {"name": "led", "at": "$led_plus", "r": 1.5}]},
+    {"name": "led_minus", "kind": "led", "parts": ["traces"],
+     "pads": [{"name": "terminal", "at": "$term_minus", "r": 3.5}, {"name": "led", "at": "$led_minus", "r": 1.5}]}
+  ],
+  "loads": [
+    {"name": "led", "supply_v": 5, "vf": 2.0, "series_ohm": 0, "want_ma": [1, 20],
+     "through": [["led_plus", "terminal", "led"], ["led_minus", "led", "terminal"]]}
+  ],
+  "circuits": {"clearance_mm": 0.8},
+  "hardware": [
+    {"item": "M3 heat-set insert", "qty": 3, "for": "screw terminals", "note": "for a 4.0 mm hole, 5.7 mm long: check yours"},
+    {"item": "M3 x 5 screw", "qty": 3, "for": "holding the wires in the terminals"},
+    {"item": "5 mm LED", "qty": 1, "note": "legs bent out to 7.62 mm; long leg (+) on the left"}
+  ],
+  "access": [
+    {"name": "fitting the terminal inserts", "at": ["$term_touch", "$term_plus", "$term_minus"], "from": [0, 0, 1], "tool_d": 8, "tool_len": 60}
+  ]
+}

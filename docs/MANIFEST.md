@@ -25,6 +25,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `filaments` | The spools: `{id: {"label", "material", "color", "slot", ...}}` (below) |
 | `hardware` | Things to buy that are not modelled: `[{"item": "M3 x 8 screw", "qty": 4, "for": "lid to base", "note": ""}]`, or `"$name"` for a list the model prints as `[[item, qty, for, note], ...]`. For the parts sheet |
 | `access` | Spots a tool must reach, checked by `studio.check`: `[{"name", "at": point, points or "$name", "from": [x, y, z] the way the tool comes from, "tool_d": 6, "tool_len": 80, "without": [parts not yet fitted], "pose": {joint: value}, "part": part the spots ride on}]` |
+| `nets`, `loads`, `circuits` | Printed conductors, checked by `studio.circuits` (below) |
 | `allow_overlap` | Pairs of parts meant to interfere: `[["a", "b"]]` |
 | `check` | `{"overlap_mm3": 0.5}` collision threshold |
 | `actuators`, `inputs`, `indicators`, `control` | Control software (below) |
@@ -69,6 +70,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `material` | Free text (`PLA`, `PETG-CF`, `TPU 95A`, ...). Its first letters set density, whether the part is flexible, and bonding advice; unknown materials are fine |
 | `density`, `flexible` | Override what `material` implies |
 | `slot` | Optional feeder slot or toolhead number, for the plan |
+| `conductive`, `resistivity_ohm_cm`, `resistivity_z_ohm_cm` | A conductive filament: resistivity along the layers and across them (measure with `examples/coupons`) |
 | anything else | Kept and printed in the plan (`shore`, `brand`, `notes`, `nozzle`) |
 
 Not tied to any printer or slicer: `studio.print_prep` writes aligned STL files and `out/print/filaments.md`.
@@ -85,6 +87,28 @@ for (v = studio_values) echo(str("STUDIO ", v[0], "=", v[1]));
 
 So a pivot is defined once, in OpenSCAD. All printed values also land in `out/view/manifest.json` under
 `values`, where control code can read them.
+
+## Printed circuits
+
+```json
+"nets": [{"name": "led_plus", "kind": "led", "parts": ["traces"],
+          "pads": [{"name": "terminal", "at": "$term_plus", "r": 3.5}, {"name": "led", "at": "$led_plus"}],
+          "max_ohm": 5000, "current_ma": 5, "max_drop_v": 1.0}],
+"loads": [{"name": "led", "supply_v": 5, "vf": 2.0, "series_ohm": 0, "want_ma": [1, 20],
+           "through": [["led_plus", "terminal", "led"], ["led_minus", "led", "terminal"]]}],
+"circuits": {"clearance_mm": 0.8}
+```
+
+| Field | Meaning |
+|---|---|
+| `nets[].parts` | The conductive part(s) the net is made of. One part may carry several nets: each owns the piece of conductor its pads are on |
+| `nets[].pads` | Named points on the conductor: `at` (a point or `"$name"`), `r` (radius that counts as contact, default 1.5 mm) |
+| `nets[].kind` | `touch`, `signal`, `led`, `power`: a label |
+| `nets[].max_ohm`, `current_ma`, `max_drop_v` | Optional limits, between the first pad and each other pad |
+| `nets[].fit` | `"xy"` or `"z"`: a test strip whose measured resistance gives the filament's resistivity (`--measured`) |
+| `loads[].through` | The path the current takes: `[net, from pad, to pad]` hops |
+| `loads[].supply_v`, `vf`, `series_ohm`, `want_ma` | Supply, voltage the load itself drops (an LED's forward voltage), extra series resistance, acceptable current `[min, max]` |
+| `circuits.clearance_mm` | Least plain plastic between two nets (default 0.8) |
 
 ## Control software
 

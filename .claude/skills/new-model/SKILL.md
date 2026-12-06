@@ -51,7 +51,8 @@ your reply; carry on unless something is truly ambiguous.
   Reference: `docs/MANIFEST.md`.
 - Follow the conventions in `CLAUDE.md` (front is -Y, top +Z, lower_snake_case names, real clearances).
 - Keep `model/art.scad` (the text and SVG library) and `model/fasteners.scad` (screw, insert, nut and magnet
-  holes: `fasteners` skill, whenever parts are screwed together). Delete the example's `model/art/star.svg` unless used.
+  holes: `fasteners` skill, whenever parts are screwed together) and `model/electrics.scad` (conductive
+  filament: `circuits` skill). Delete the example's `model/art/star.svg` unless used.
   Names, labels or logos on the model: `artwork` skill.
 - Tier 2: also do the `logic` skill.
 - Move the template's `README.md` to `docs/SCAD-STUDIO.md` and write a short `README.md` for this model.

@@ -6,7 +6,7 @@ description: Bring this project's tooling (studio tools, viewer, skills, pattern
 # Update the tooling from the template
 
 A project made from the template is a copy: it does not follow the template by itself. `studio.update` copies
-the template's newer files in. It never touches `model/` (except the libraries `model/art.scad` and `model/fasteners.scad`), `control/`,
+the template's newer files in. It never touches `model/` (except the libraries `model/art.scad`, `model/fasteners.scad` and `model/electrics.scad`), `control/`,
 `docs/SPEC.md`, `docs/STATUS.md`, `README.md` or anything in `out/`.
 
 ## Steps

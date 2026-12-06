@@ -1,5 +1,6 @@
 # Core (export, viewer, simulation) needs only the Python standard library and OpenSCAD.
-# These are for `studio.check` and `studio.print_prep`:
+# These are for the tools that work on meshes (check, print_prep, plates, sheet, ids, circuits):
 numpy
 trimesh
 manifold3d
+scipy
