@@ -22,6 +22,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `kinematics` | `true` to load `model/kinematics.js` (`export function derive(joints, manifest)`) |
 | `animations` | `[{"name", "loop", "keys": [{"t": seconds, "<joint>": value, ...}]}]` |
 | `steps` | Assembly steps: `[{"title", "text", "parts": [names]}]` |
+| `filaments` | The spools: `{id: {"label", "material", "color", "slot", ...}}` (below) |
 | `allow_overlap` | Pairs of parts meant to interfere: `[["a", "b"]]` |
 | `check` | `{"overlap_mm3": 0.5}` collision threshold |
 | `actuators`, `inputs`, `indicators`, `control` | Control software (below) |
@@ -43,8 +44,31 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `explode` | Offset in mm at 100% pull-apart, in the part's rest frame |
 | `joint` | How it moves relative to its parent: `revolute` (needs `origin`, `axis`) or `prismatic` (`axis`) |
 | `kind` | `"bought"`: shown and collision-checked, never printed |
+| `filament` | Id from `filaments`: what this part is printed in. Sets its colour in the viewer when `color` is absent |
+| `print_with` | Name of another part this one is printed fused into, as one multi-filament object |
 | `print` | `false`, or options for `studio.print_prep` |
 | `source`, `select`, `defines` | Per-part overrides: another `.scad` file, another selector value, extra variables |
+
+## Filaments
+
+```json
+"filaments": {
+  "body": {"label": "Sand PLA", "material": "PLA", "color": "#d8b26e", "slot": 1},
+  "soft": {"label": "Black TPU 95A", "material": "TPU", "color": "#2b2b2e", "shore": "95A", "notes": "print slowly"}
+}
+```
+
+| Field | Meaning |
+|---|---|
+| id | `lower_snake_case`; name it for its job (`body`, `accent`, `soft`) |
+| `label`, `color` | Shown in the viewer and the plan |
+| `material` | Free text (`PLA`, `PETG-CF`, `TPU 95A`, ...). Its first letters set density, whether the part is flexible, and bonding advice; unknown materials are fine |
+| `density`, `flexible` | Override what `material` implies |
+| `slot` | Optional feeder slot or toolhead number, for the plan |
+| anything else | Kept and printed in the plan (`shore`, `brand`, `notes`, `nozzle`) |
+
+Not tied to any printer or slicer: `studio.print_prep` writes aligned STL files and `out/print/filaments.md`.
+See the `filaments` skill and `docs/patterns/multi-material.md`.
 
 ## Values from OpenSCAD: `"$name"`
 

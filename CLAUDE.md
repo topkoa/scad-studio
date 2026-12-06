@@ -37,13 +37,13 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.export [--force]` | One STL per part + resolved manifest into `out/view/` (the server does this itself) |
 | `python -m studio.render [--part P] [--set joint=value] [--views iso,front,...]` | PNGs in `renders/` for you to look at |
 | `python -m studio.check` | Collisions through each joint's travel + closed / one body / fits the bed |
-| `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` |
+| `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
 | `python -m studio.sim.run --seconds 5 [--press ID] [--mode M]` | Run the control code without the viewer and print its state |
 | `python -m studio.pending_marks [--done all]` | Marks from the viewer not yet handled / archive them |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`,
-`check`, `print`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, servos, lights,
-buttons, behaviours, firmware: `docs/patterns/`.
+`check`, `print`, `filaments`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, multi-filament and flexible
+parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
 

@@ -23,10 +23,14 @@ description: Run and interpret the design checks - collisions through every join
   rest are usually two faces meant to touch but drawn overlapping: give them a gap.
 - Intended press fits: `"allow_overlap": [["a", "b"]]` in the manifest. Only for parts designed to interfere.
 - `N separate bodies` — a floating island, or two solids touching only along an edge or at a point. Overlap
-  them properly (0.01 mm past the face) or connect them.
+  them properly (0.01 mm past the face) or connect them. Not reported for `print_with` inserts (lettering,
+  pads), which may be many islands held by the part they are printed into.
 - `mesh is not closed` — usually zero-thickness geometry or coincident faces in a `difference()`. Make cuts
   overshoot (`h + 1`, shifted by -0.5).
 - `does not fit the bed` — split the part or change `bed` if the printer is bigger.
+- `note: X is flexible: squeezed by N mm^3 against Y` — not a failure: a part in a flexible filament (TPU)
+  is allowed to be compressed. Confirm the squeeze is intended (a seal, a pad) and about 10-25% of its
+  thickness; if the part was not meant to touch, fix it like any overlap.
 - Don't raise `check.overlap_mm3` to make a failure go away.
 
 ## What it does not prove (look yourself when a part's shape changes)

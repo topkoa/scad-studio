@@ -19,7 +19,9 @@ real model starts.
 |---|---|---|
 | `base` | Box with two hinge knuckles | printed |
 | `lid` | Lid with the centre knuckle and a thumb tab | printed |
-| `pin` | Hinge pin with a head | printed |
+| `pin` | Hinge pin with a head | printed, PETG |
+| `lid_mark` | Disc inlaid in the lid, second colour | printed with the lid |
+| `feet` | Four flexible grip pads flush in the underside | printed with the base, TPU |
 
 ## Motion
 

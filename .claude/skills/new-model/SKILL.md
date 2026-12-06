@@ -22,7 +22,8 @@ Ask in one go, and only what the answer changes. Usually:
 - What is it for, and what must it fit or hold? Get the real dimensions of anything it mates with.
 - Does anything move? (lid, hinge, slide, wheel, arm) -> tier.
 - Is it driven by electronics or code? (servo, motor, light, button, sensor) -> tier.
-- How will it be made? 3D printer bed size if not 220 x 220 x 250; anything bought rather than printed.
+- How will it be made? 3D printer bed size if not 220 x 220 x 250; anything bought rather than printed;
+  more than one filament (colours, flexible TPU parts)? -> `filaments` skill.
 
 State the assumptions you made for everything else. Don't run a long interview.
 

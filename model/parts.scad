@@ -2,7 +2,7 @@
 // Open this file in OpenSCAD to see the whole assembly; the tools export one part at a time with -D part="name".
 include <spec.scad>
 
-part = "assembly";      // assembly | base | lid | pin
+part = "assembly";      // assembly | base | feet | lid | lid_mark | pin
 lid_open = 0;           // joint (degrees): poses the assembly preview, same name as the joint id in studio.json
 
 $fa = 4;
@@ -33,7 +33,15 @@ module base() {
         }
         translate([-box.x / 2 + wall, -box.y / 2 + wall, floor_t]) cube([box.x - 2 * wall, box.y - 2 * wall, box.z]);
         at_hinge() cylinder(d = pin_d + pin_fit, h = box.x, center = true);
+        feet();                                             // pockets the pads are printed into
     }
+}
+
+// Four grip pads, flush with the underside: one part (four islands), printed fused into the base in a flexible
+// filament. Flush, so the base still sits flat on the bed and needs no support.
+module feet() {
+    for (sx = [-1, 1], sy = [-1, 1])
+        translate([sx * (box.x / 2 - foot_in), sy * (box.y / 2 - foot_in), 0]) cylinder(d = foot.x, h = foot.y);
 }
 
 module lid() {
@@ -48,8 +56,13 @@ module lid() {
             }
         }
         at_hinge() cylinder(d = pin_d + pin_free, h = box.x, center = true);
+        mark_shape(1);                                                                                 // pocket for the inlay
     }
 }
+
+// The inlay: its own part, filling the pocket exactly, printed with the lid in another filament.
+module mark_shape(over = 0) { translate([mark_pos.x, mark_pos.y, box.z + lid_t - mark.y]) cylinder(d = mark.x, h = mark.y + over); }
+module lid_mark() { mark_shape(); }
 
 module pin() {
     len = 3 * knuckle_w + 2 * knuckle_gap;
@@ -62,11 +75,15 @@ module pin() {
 module lid_pose() { translate(hinge_pos) rotate([-lid_open, 0, 0]) translate(-hinge_pos) children(); }
 
 if (part == "base") base();
+else if (part == "feet") feet();
 else if (part == "lid") lid();
+else if (part == "lid_mark") lid_mark();
 else if (part == "pin") pin();
 else if (part == "assembly") {
     color("#d8b26e") base();
+    color("#2b2b2e") feet();
     color("#6ea8d8") lid_pose() lid();
+    color("#f2f2ee") lid_pose() lid_mark();
     color("#9a9ea6") pin();
 }
 else assert(false, str("unknown part: ", part));

@@ -30,6 +30,7 @@
   .part .sw { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; }
   .part .pn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .part button { padding: 0 6px; font-size: 11px; }
+  .part .fil { color: #8b93a0; font-size: 11px; white-space: nowrap; }
   .group { color: #8b93a0; font-size: 11px; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
   .bar { position: relative; flex: 1; height: 8px; background: #2a2e34; border-radius: 4px; overflow: hidden; }
   .bar i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #4ea1ff; }
@@ -236,7 +237,9 @@ function buildPanel() {
       const gh = el("button", { textContent: "see-through", className: p.ghost ? "on" : "", title: "Make this part see-through (clicks pass through it)" });
       gh.onclick = () => { p.ghost = !p.ghost; gh.classList.toggle("on", p.ghost); };
       const sw = el("span", { className: "sw" }); sw.style.background = def.color || "#b8bcc4";
-      box.append(el("div", { className: "part" }, cb, sw, el("span", { className: "pn", textContent: def.label || def.name, title: def.name }), gh));
+      const fil = (M.filaments || {})[def.filament];
+      box.append(el("div", { className: "part" }, cb, sw, el("span", { className: "pn", textContent: def.label || def.name, title: def.name + (fil ? ` - filament: ${fil.label || def.filament}${fil.material ? " (" + fil.material + ")" : ""}` : "") }),
+        ...(fil ? [el("span", { className: "fil", textContent: fil.label || def.filament })] : []), gh));
     }
   }
   if (hasSim) buildControl();

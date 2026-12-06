@@ -4,11 +4,22 @@
   "units": "mm",
   "source": "model/parts.scad",
   "bed": [220, 220, 250],
+  "filaments": {
+    "sand":  {"label": "Sand PLA",  "material": "PLA", "color": "#d8b26e", "slot": 1},
+    "blue":  {"label": "Blue PLA",  "material": "PLA", "color": "#6ea8d8", "slot": 2},
+    "white": {"label": "White PLA", "material": "PLA", "color": "#f2f2ee", "slot": 3},
+    "grey":  {"label": "Grey PETG", "material": "PETG", "color": "#9a9ea6"},
+    "soft":  {"label": "Black TPU 95A", "material": "TPU", "color": "#2b2b2e", "shore": "95A", "slot": 4}
+  },
   "parts": [
-    {"name": "base", "label": "Base", "color": "#d8b26e", "group": "box", "explode": [0, 0, 0]},
-    {"name": "lid", "label": "Lid", "color": "#6ea8d8", "group": "box", "parent": "base", "explode": [0, 0, 35],
+    {"name": "base", "label": "Base", "filament": "sand", "group": "box", "explode": [0, 0, 0]},
+    {"name": "feet", "label": "Grip pads", "filament": "soft", "group": "box", "parent": "base", "print_with": "base",
+     "explode": [0, 0, -18]},
+    {"name": "lid", "label": "Lid", "filament": "blue", "group": "box", "parent": "base", "explode": [0, 0, 35],
      "joint": {"id": "lid_open", "type": "revolute", "origin": "$hinge_pos", "axis": [-1, 0, 0]}},
-    {"name": "pin", "label": "Hinge pin", "color": "#9a9ea6", "group": "hardware", "parent": "base", "explode": [45, 0, 0]}
+    {"name": "lid_mark", "label": "Lid inlay", "filament": "white", "group": "box", "parent": "lid", "print_with": "lid",
+     "explode": [0, 0, 50]},
+    {"name": "pin", "label": "Hinge pin", "filament": "grey", "group": "hardware", "parent": "base", "explode": [45, 0, 0]}
   ],
   "joints": {
     "lid_open": {"label": "Lid", "min": 0, "max": 110, "rest": 0, "unit": "deg"}
@@ -18,7 +29,7 @@
      "keys": [{"t": 0, "lid_open": 0}, {"t": 1.5, "lid_open": 110}, {"t": 2.5, "lid_open": 110}, {"t": 4, "lid_open": 0}]}
   ],
   "steps": [
-    {"title": "Lid onto the base", "text": "Set the lid on the base so its centre knuckle sits between the two base knuckles.", "parts": ["base", "lid"]},
+    {"title": "Lid onto the base", "text": "Set the lid on the base so its centre knuckle sits between the two base knuckles.", "parts": ["base", "feet", "lid", "lid_mark"]},
     {"title": "Push the pin through", "text": "Slide the pin through all three knuckles from the right until its head stops.", "parts": ["pin"]}
   ]
 }

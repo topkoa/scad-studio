@@ -11,6 +11,10 @@ Motion (no code needed):
 - [pan-tilt.md](pan-tilt.md) — one joint carried by another
 - [servo-linkage.md](servo-linkage.md) — horn, pushrod and lever: motion a fixed ratio can't describe
 
+Printing:
+
+- [multi-material.md](multi-material.md) — a filament per part, inlays and lettering, flexible TPU parts, mixing materials
+
 Control software:
 
 - [behaviours.md](behaviours.md) — modes, idle motion, timed sequences, state machines

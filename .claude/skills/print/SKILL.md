@@ -13,6 +13,9 @@ description: Make bed-ready STL files for 3D printing with a report (orientation
 3. Read the report and tell the user, per part: which way up it prints and why, whether supports are needed
    (overhang area near zero = none), quantity, anything close to the bed limits.
 
+If the model uses more than one filament, or the user mentions colours, TPU or a multi-filament printer, use
+the `filaments` skill: it adds `out/print/filaments.md`, the plan of which file prints in which filament.
+
 ## Controlling it (per part, in `model/studio.json`)
 
 ```json

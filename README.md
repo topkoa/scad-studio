@@ -42,6 +42,8 @@ questions, writes the model, checks it, and gives you a link to the viewer.
 The viewer updates by itself each time Claude changes the model.
 
 **4. Print it:** ask "make the print files". You get STLs turned the best way up in `out/print/`.
+Printing in several filaments? Say which part is which ("lid in blue, feet in TPU, my name inlaid in
+white") and you also get a filament plan to follow in your slicer.
 
 Want to try the viewer before designing anything?
 
@@ -62,8 +64,9 @@ That shows the example (a box with a hinged lid).
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
 | **Design checks** | Real collision tests through every joint's travel, plus closed-mesh, single-body and fits-the-bed checks |
 | **Print prep** | Bed-ready STLs with the best orientation picked, and a report |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `setup`: the workflow written down, so Claude does it the same way every time |
-| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, behaviours, inputs, lights, limits, hardware driver, firmware port |
+| **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `filaments`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
 

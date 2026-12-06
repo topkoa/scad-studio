@@ -93,6 +93,9 @@ def export(pr, force=False, log=print):
         (tmp / f"{n}.stl").replace(pr.view / f"{n}.stl")
     for p in out["parts"]:
         p["mesh"] = f"/view/{p['name']}.stl?v={hashes[p['name']]}"
+        fil = out.get("filaments", {}).get(p.get("filament"), {})
+        if "color" not in p and fil.get("color"):          # a part with no colour of its own shows its filament's
+            p["color"] = fil["color"]
     out["values"] = values
     out["built"] = int(time.time())
     (pr.view / "manifest.json").write_text(json.dumps(out, indent=1), encoding="utf-8")

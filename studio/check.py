@@ -17,6 +17,7 @@ import itertools
 import json
 import sys
 
+from . import filaments as F
 from .export import export
 from .project import Project, args
 from .sim.rig import Rig
@@ -126,7 +127,7 @@ def check(pr, log=print):
                        fits_bed=bool(all(a <= b for a, b in zip(sorted(size), sorted(bed)))) if bed else None)
             if not t.is_watertight:
                 problems.append(f"{n}: mesh is not closed (not printable as it is)")
-            if bodies != 1:
+            if bodies != 1 and "print_with" not in p:      # an inlay (lettering) may be many islands: its host holds them
                 problems.append(f"{n}: {bodies} separate bodies (a floating piece, or parts that only touch at an edge)")
             if row["fits_bed"] is False:
                 problems.append(f"{n}: {size} mm does not fit the bed {bed}")
@@ -148,14 +149,20 @@ def check(pr, log=print):
             v = (posed[a] ^ posed[b]).volume()
             if v > limit and v > worst.get((a, b), (0, ""))[0]:
                 worst[(a, b)] = (v, label)
+    fil = {p["name"]: m.get("filaments", {}).get(p.get("filament")) for p in m["parts"]}
     for (a, b), (v, label) in worst.items():
-        problems.append(f"{a} and {b} overlap by {v:.1f} mm^3 at {label}")
-        report["collisions"].append({"a": a, "b": b, "mm3": round(v, 2), "pose": label})
+        soft = [n for n in (a, b) if F.flexible(fil[n])]
+        if soft:                                   # a flexible part pressed against something is squeezed, not broken
+            notes.append(f"{soft[0]} is flexible: squeezed by {v:.1f} mm^3 against {b if soft[0] == a else a} at {label} "
+                         "(fine if that is the intended fit, e.g. a seal or a pad)")
+        else:
+            problems.append(f"{a} and {b} overlap by {v:.1f} mm^3 at {label}")
+        report["collisions"].append({"a": a, "b": b, "mm3": round(v, 2), "pose": label, "flexible": bool(soft)})
     report.update(poses_checked=len(all_poses), notes=notes, problems=problems)
     (pr.out / "check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     for n, row in report["parts"].items():
         log(f"  {n}: {row['size_mm']} mm, {row['volume_cm3']} cm^3" + ("" if "bodies" not in row else
-            f", {'closed' if row['watertight'] else 'OPEN'}, {row['bodies']} body" + ("" if row["bodies"] == 1 else "s")))
+            f", {'closed' if row['watertight'] else 'OPEN'}, {row['bodies']} {'body' if row['bodies'] == 1 else 'bodies'}"))
     log(f"  {len(all_poses)} pose(s) checked for collisions")
     for n in notes:
         log(f"  note: {n}")

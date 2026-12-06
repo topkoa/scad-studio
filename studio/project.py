@@ -105,6 +105,29 @@ def validate(m):
     for i in m.get("indicators", []):
         _need(NAME.match(str(i.get("id"))), f"indicator id {i.get('id')!r} must be lower_snake_case")
         _need(i.get("part") in names, f"indicator {i['id']}: unknown part {i.get('part')!r}")
+    filaments = m.get("filaments", {})
+    _need(isinstance(filaments, dict), '"filaments" must be an object: {"id": {"label", "material", "color"}}')
+    for fid, f in filaments.items():
+        _need(NAME.match(fid), f"filament id {fid!r} must be lower_snake_case")
+        _need(isinstance(f, dict), f"filament {fid}: must be an object")
+        if "slot" in f:
+            _need(isinstance(f["slot"], int) and not isinstance(f["slot"], bool) and f["slot"] >= 1,
+                  f"filament {fid}: slot must be a whole number from 1")
+    slots = [f["slot"] for f in filaments.values() if "slot" in f]
+    _need(len(set(slots)) == len(slots), "filaments: two filaments share a slot")
+    by = dict(zip(names, parts))
+    for p in parts:
+        n = p["name"]
+        if "filament" in p:
+            _need(p["filament"] in filaments, f"part {n}: filament {p['filament']!r} is not in \"filaments\" "
+                                               f"({', '.join(filaments) or 'none defined'})")
+        if "print_with" in p:
+            host = p["print_with"]
+            _need(host in by and host != n, f"part {n}: print_with names unknown part {host!r}")
+            _need("print_with" not in by[host], f"part {n}: print_with must name the main part of the object, "
+                                                 f"but {host} is itself printed with {by[host].get('print_with')}")
+            _need(by[host].get("kind") != "bought" and by[host].get("print") is not False,
+                  f"part {n}: print_with names {host}, which is not printed")
     for s in m.get("steps", []):
         for n in s.get("parts", []):
             _need(n in names, f"step {s.get('title')!r}: unknown part {n!r}")
