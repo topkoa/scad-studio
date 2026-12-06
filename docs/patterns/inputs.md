@@ -53,4 +53,5 @@ def poll(self, rig):
 - **Start values** matter: a distance input that starts at 0 triggers "someone is close" at boot. Set
   `value` to the quiet state.
 - **Scripted tests**: `python -m studio.sim.run --seconds 4 --press start`, or POST
-  `/api/input {"id": "distance", "value": 300}` to a running viewer and read `/api/state`.
+  `/api/input {"id": "distance", "value": 300}` (as `Content-Type: application/json`) to a running viewer and
+  read `/api/state`.

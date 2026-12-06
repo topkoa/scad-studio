@@ -80,7 +80,8 @@ at once, and the viewer shows the traceback).
   asked for something outside the range) and the log.
 - Without a browser: `python -m studio.sim.run --seconds 5 --press wave` prints state once a second and
   exits non-zero with the traceback if the code raises. Or `curl -s http://127.0.0.1:8770/api/state`, and
-  POST `/api/input {"id", "value"}`, `/api/mode {"mode"}`, `/api/actuator {"id": value}`.
+  POST `/api/input {"id", "value"}`, `/api/mode {"mode"}`, `/api/actuator {"id": value}`
+  (with `-H "Content-Type: application/json"`: the server refuses anything else).
 - `python -m studio.check` now sweeps each actuator through its range (through your kinematics), so a
   servo that can drive the mechanism into itself is reported.
 

@@ -5,6 +5,8 @@
 - Serves viewer/ (the page), out/view/ (meshes) and the exported manifest.
 - Watches model/ (and control/): when a file changes it re-exports and tells open viewers to swap meshes in.
 - POST /api/marks saves the pins dropped in the viewer to out/feedback/ for Claude to read.
+- Every POST must come from the viewer's own page (or from no page at all: a script) and carry
+  Content-Type: application/json, so that a page on another website cannot write marks or drive the rig.
 - When the manifest has a "control" section it runs the project's control code on a virtual rig and streams
   the result (see studio/sim/rig.py).
 
@@ -203,6 +205,22 @@ class Handler(BaseHTTPRequestHandler):
         host = host[:host.find("]") + 1] if host.startswith("[") else host.split(":")[0]      # drop the :port
         return host in ALLOWED_HOSTS
 
+    def _origin_ok(self):
+        """False for a request another website's page made. The Host check stops DNS rebinding, but a page
+        on any site, open in the same browser, can still POST here: the browser sends such a request without
+        asking first when its content type is a plain one, and only hides the answer. It names the page it
+        came from in Origin; the viewer's own requests name this server."""
+        origin = self.headers.get("Origin")
+        if origin is None:
+            return True                                     # not from a web page: curl, a script, a test
+        return urlsplit(origin).netloc.lower() == self.headers.get("Host", "").strip().lower()
+
+    def _json_body(self):
+        """True when the body is declared as JSON. A page on another site cannot send that content type
+        without the browser first asking this server's leave (a preflight), which it never gives: so this
+        holds even where a browser leaves Origin out."""
+        return self.headers.get("Content-Type", "").split(";")[0].strip().lower() == "application/json"
+
     def _send(self, code, body, ctype, cache="no-store"):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -297,8 +315,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(n)
 
     def do_POST(self):
-        if not self._host_ok():
+        if not self._host_ok() or not self._origin_ok():
             return self._send(403, b"forbidden", "text/plain")
+        if not self._json_body():
+            return self._json({"error": "Content-Type must be application/json"}, 415)
         path = urlsplit(self.path).path
         if path == "/api/marks":
             raw = self._body(MARKS_MAX_BODY)

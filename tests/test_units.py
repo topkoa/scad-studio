@@ -128,8 +128,13 @@ def _free_port():
         return s.getsockname()[1]
 
 
-def _get(url, host=None, data=None):
-    req = urllib.request.Request(url, data=data, headers={"Host": host} if host else {})
+def _get(url, host=None, data=None, origin=None, ctype="application/json"):
+    headers = {"Host": host} if host else {}
+    if origin:
+        headers["Origin"] = origin
+    if data is not None and ctype:
+        headers["Content-Type"] = ctype
+    req = urllib.request.Request(url, data=data, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return r.status, r.read()
@@ -167,6 +172,24 @@ def test_server_serves_the_model_and_takes_marks(exported):
         code, body = _get(base + "/api/marks", data=marks)
         assert code == 200 and (pr / json.loads(body)["saved"]).exists()
         assert _get(base + "/api/marks", data=b'{"pins": []}')[0] == 400
+
+        # A page on another website must not be able to write marks (which Claude reads as the user's) or drive the rig.
+        saved = lambda: sorted(f.name for f in (pr / "out" / "feedback").glob("marks-*"))
+        before, here = saved(), f"http://127.0.0.1:{port}"
+        for route, payload in (("/api/marks", marks), ("/api/input", b'{"id": "wave", "value": true}'),
+                               ("/api/mode", b'{"mode": "manual"}'), ("/api/actuator", b'{"arm_servo": 10}')):
+            for origin in ("https://evil.example", "null", f"http://127.0.0.1:{port + 1}", f"http://evil.example:{port}"):
+                assert _get(base + route, data=payload, origin=origin)[0] == 403, f"{route} from {origin}"
+            for ctype in ("text/plain", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x", None):
+                assert _get(base + route, data=payload, ctype=ctype)[0] == 415, f"{route} sent as {ctype}"
+            assert _get(base + route, data=payload, origin="https://evil.example", ctype="text/plain")[0] == 403
+            assert _get(base + route, data=payload, origin=here, ctype="text/plain")[0] == 415
+        assert saved() == before, "nothing was written by the refused requests"
+        assert json.loads(_get(base + "/api/state")[1])["mode"] != "manual", "and the rig was not touched"
+        assert _get(base + "/api/marks", data=marks, origin=here, ctype="application/json; charset=utf-8")[0] == 200     # the viewer's own
+        assert len(saved()) > len(before)
+        assert _get(base + "/api/mode", data=b'{"mode": "manual"}', origin=here)[0] == 200
+        assert json.loads(_get(base + "/api/state")[1])["mode"] == "manual"
     finally:
         p.terminate()
         p.wait(timeout=20)
