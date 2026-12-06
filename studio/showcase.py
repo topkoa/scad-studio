@@ -21,6 +21,35 @@ from .project import Project, args, size
 from .scene import shoot
 
 
+def camera_axes(np, angles):
+    """Right, up and towards-the-camera, as OpenSCAD's --camera=...,rx,ry,rz turns them (rows of the result)."""
+    rx, ry, rz = np.radians(angles)
+    X = np.array([[1, 0, 0], [0, np.cos(rx), -np.sin(rx)], [0, np.sin(rx), np.cos(rx)]])
+    Y = np.array([[np.cos(ry), 0, np.sin(ry)], [0, 1, 0], [-np.sin(ry), 0, np.cos(ry)]])
+    Z = np.array([[np.cos(rz), -np.sin(rz), 0], [np.sin(rz), np.cos(rz), 0], [0, 0, 1]])
+    return (Z @ Y @ X).T
+
+
+def frame_all(shots, size, fixed, fill=0.9, view_deg=22.5):
+    """One look-at point and one distance that keep every point of every frame in the picture, filling `fill`
+    of it. shots: [((rx, ry, rz), points)]. OpenSCAD's camera sees view_deg top to bottom. With a camera that
+    does not turn (`fixed`) the look-at point is moved so the picture is centred on what moves through it."""
+    import numpy as np
+    allp = np.vstack([q for _, q in shots])
+    centre = (allp.min(0) + allp.max(0)) / 2
+    if fixed:
+        axes = camera_axes(np, shots[0][0])
+        seen = (allp - centre) @ axes.T
+        centre = centre + ((seen[:, :2].min(0) + seen[:, :2].max(0)) / 2) @ axes[:2]
+    half = np.tan(np.radians(view_deg / 2)) * fill
+    distance = 1.0
+    for angles, q in shots:
+        seen = (q - centre) @ camera_axes(np, angles).T        # x right, y up, z towards the camera
+        distance = max(distance, float((seen[:, 2] + np.abs(seen[:, 1]) / half).max()),
+                       float((seen[:, 2] + np.abs(seen[:, 0]) / (half * size[0] / size[1])).max()))
+    return centre, distance
+
+
 def showcase(pr, joint=None, turn=None, explode=False, frames=36, size=(720, 540), seconds=4.0, elevation=60.0, log=print):
     np, trimesh, _ = _libs()
     m = pr.resolved()
@@ -30,6 +59,13 @@ def showcase(pr, joint=None, turn=None, explode=False, frames=36, size=(720, 540
     turn = turn if turn is not None else not (joint or explode)
     by = {p["name"]: p for p in m["parts"]}
     meshes = {n: trimesh.load_mesh(pr.view / f"{n}.stl", process=False) for n in by}
+    outer = {}                                                  # the corners that can reach the edge of the picture
+    for n, t in meshes.items():
+        try:
+            outer[n] = np.asarray(t.convex_hull.vertices)
+        except Exception:
+            b = t.bounds
+            outer[n] = np.array([[x, y, z] for x in b[:, 0] for y in b[:, 1] for z in b[:, 2]])
     plan, pts = [], []
     for i in range(frames):
         t = i / frames
@@ -42,20 +78,16 @@ def showcase(pr, joint=None, turn=None, explode=False, frames=36, size=(720, 540
             if explode:
                 mat = mat @ trimesh.transformations.translation_matrix(np.array(p.get("explode") or [0, 0, 0], float) * swing)
             items.append({"stl": pr.view / f"{n}.stl", "matrix": mat, "color": p.get("color", "#b8bcc4")})
-            b = meshes[n].bounds
-            corners = np.array([[x, y, z] for x in b[:, 0] for y in b[:, 1] for z in b[:, 2]])
-            pts.append(trimesh.transform_points(corners, mat))
+            pts.append((i, trimesh.transform_points(outer[n], mat)))
         plan.append((items, (elevation, 0, 30 + (360 * t if turn else 0))))
-    pts = np.vstack(pts)
-    centre = (pts.min(0) + pts.max(0)) / 2
-    radius = float(np.linalg.norm(pts - centre, axis=1).max())
+    centre, distance = frame_all([(plan[i][1], q) for i, q in pts], size, fixed=not turn)
     out = pr.out / "showcase"
     if out.exists():
         shutil.rmtree(out)
     (out / "frames").mkdir(parents=True)
     files = [out / "frames" / f"frame-{i:03d}.png" for i in range(frames)]
-    with ThreadPoolExecutor(4) as ex:                           # OpenSCAD's camera sees about 22.5 degrees: this distance frames the lot
-        list(ex.map(lambda j: shoot(pr, j[0][0], j[1], size=size, look_at=centre, distance=radius * 5.4, angles=j[0][1]), zip(plan, files)))
+    with ThreadPoolExecutor(4) as ex:
+        list(ex.map(lambda j: shoot(pr, j[0][0], j[1], size=size, look_at=centre, distance=distance, angles=j[0][1]), zip(plan, files)))
     log(f"  {frames} frame(s) in out/showcase/frames/")
     gif = None
     try:

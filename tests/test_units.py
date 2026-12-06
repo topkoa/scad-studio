@@ -196,3 +196,27 @@ def test_screw_joint_turns_and_advances():
     assert np.allclose(quarter[:3], [5, 1, 0.75])
     plain = joint_matrix(np, {**j, "type": "revolute"}, 90) @ np.array([6, 0, 0, 1.0])
     assert np.allclose(plain[:3], [5, 1, 0])
+
+
+# ---------- showcase: one camera for the whole animation, with everything in the picture and little wasted ----------
+@pytest.mark.parametrize("fixed", [True, False])
+def test_showcase_camera_keeps_every_frame_in_the_picture(fixed):
+    np = pytest.importorskip("numpy")
+    from studio.showcase import camera_axes, frame_all
+    rng = np.random.default_rng(1)
+    size = (420, 300)
+    shots = []
+    for i in range(12):                                       # a long thing off to one side that swings as the frames go
+        pts = rng.random((200, 3)) * [150, 20, 30] + [40, 0, 10 * i]
+        shots.append(((60, 0, 30 if fixed else 30 * i), pts))
+    centre, distance = frame_all(shots, size, fixed=fixed)
+    half = np.tan(np.radians(22.5 / 2))
+    fullest = 0.0
+    for angles, pts in shots:
+        seen = (pts - centre) @ camera_axes(np, angles).T
+        depth = distance - seen[:, 2]
+        assert (depth > 0).all()
+        across, up = np.abs(seen[:, 0]) / depth / (half * size[0] / size[1]), np.abs(seen[:, 1]) / depth / half
+        assert across.max() <= 0.9 + 1e-6 and up.max() <= 0.9 + 1e-6, "something is outside the picture"
+        fullest = max(fullest, across.max(), up.max())
+    assert fullest > 0.89, "the camera is further away than it needs to be"

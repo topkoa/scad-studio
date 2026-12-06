@@ -9,10 +9,14 @@ description: Pack the model's print files onto print plates, one plate per print
 python -m studio.plates                    # each plate holds objects that use the same filaments
 python -m studio.plates --mix --slots 4    # multi-filament printer: different filaments share a plate
 python -m studio.plates --gap 8 --margin 10
+python -m studio.plates --boxes            # pack the box round each piece, not its real outline
 ```
 
 It runs `studio.print_prep` first (so orientation, the filament plan and its PROBLEM lines are the same as
 the `print` skill's), then lays every piece out: `"print": {"qty": n}` copies and mirrored copies included.
+Pieces are packed by the outline of what they cover on the bed, turned in quarter turns where that helps: a
+small piece may end up in the crook of an L-shaped one or inside a ring, with the gap kept between the real
+outlines.
 
 Output in `out/print/plates/`:
 
@@ -35,7 +39,8 @@ Output in `out/print/plates/`:
   go on different plates, because most people set walls and infill per plate. The plan says which settings
   each plate needs. `--mix-settings` lets them share (the user then sets them per object in the slicer).
 - `--gap`: 6 mm suits most printers. More for tall thin parts, or when the user prints objects one at a time
-  ("sequential" printing needs the print head's clearance: ask for the figure, often 30 mm or more).
+  ("sequential" printing needs the print head's clearance: ask for the figure, often 30 mm or more, and add
+  `--boxes` so no piece is put inside or in the crook of another).
 - `--margin`: free space at the bed edge. Raise it for a brim, or for a purge tower / wipe area on a
   multi-filament printer (the tool does not place one: leave the room).
 
