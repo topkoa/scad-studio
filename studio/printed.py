@@ -19,7 +19,7 @@ import sys
 
 from .export import export
 from .print_prep import groups
-from .project import Project, args
+from .project import Project, args, subcommands
 
 
 def shapes(pr, m):
@@ -124,7 +124,7 @@ def unmark(pr, names, log=print):
 
 def main():
     ap = args(__doc__.split("\n")[0])
-    sub = ap.add_subparsers(dest="cmd")
+    sub = subcommands(ap, dest="cmd")
     sub.add_parser("status", help="what is printed, changed, still to print (the default)")
     k = sub.add_parser("mark", help="record parts as printed, as the model is now")
     k.add_argument("parts", nargs="*")

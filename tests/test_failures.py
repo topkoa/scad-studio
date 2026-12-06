@@ -1,0 +1,84 @@
+"""The checks must fail when the model is wrong. A check that cannot fail proves nothing."""
+import json
+
+import pytest
+
+from conftest import edit, needs_openscad, template_model, tool
+
+pytestmark = needs_openscad
+
+
+def set_manifest(pr, change):
+    p = pr / "model" / "studio.json"
+    m = json.loads(p.read_text(encoding="utf-8"))
+    change(m)
+    p.write_text(json.dumps(m, indent=1), encoding="utf-8")
+
+
+def test_syntax_error_fails_the_export(variant):
+    pr = variant(".")
+    scad = pr / "model" / "parts.scad"
+    tool("export", project=pr).ok()
+    scad.write_text(scad.read_text(encoding="utf-8") + "\nmodule broken( {\n", encoding="utf-8")
+    tool("export", project=pr).fails()
+    tool("check", project=pr).fails()                       # and no stale mesh is checked in its place
+
+
+def test_unknown_part_in_manifest_fails(variant):
+    pr = variant(".")
+    set_manifest(pr, lambda m: m["parts"].append({"name": "ghost", "color": "#ffffff"}))
+    tool("export", project=pr).fails("ghost")
+
+
+@template_model
+def test_overlap_is_found_and_located(variant):
+    pr = variant(".")
+    edit(pr / "model" / "spec.scad", "knuckle_gap = 0.4;", "knuckle_gap = -0.6;")
+    r = tool("check", project=pr).fails("overlap", "around")
+    assert "base" in r.out and "lid" in r.out
+    assert list((pr / "out" / "check").glob("overlap-*.png"))
+
+
+@template_model
+def test_joint_travel_past_a_collision_fails(variant):
+    pr = variant(".")
+    set_manifest(pr, lambda m: m["joints"]["lid_open"].update(max=250))
+    tool("check", project=pr).fails("overlap")
+    tool("limits", project=pr).fails()
+
+
+def test_wrong_insertion_direction_fails(variant):
+    pr = variant("examples/controlbox")
+    set_manifest(pr, lambda m: m["insertion"][0].update(dir=[1, 0, 0]))
+    tool("check", project=pr).fails("insertion")
+
+
+def test_unreachable_screw_fails(variant):
+    pr = variant("examples/controlbox")
+    set_manifest(pr, lambda m: m["access"][0].update({"from": [0, 0, -1]}))
+    tool("check", project=pr).fails("access")
+
+
+def test_cable_through_plastic_fails(variant):
+    pr = variant("examples/controlbox")
+    set_manifest(pr, lambda m: m["cables"][0].update(path=[[-60, 0, 10], [60, 0, 10]]))
+    tool("wiring", project=pr).fails("signal lead")
+
+
+def test_part_too_big_for_the_bed_fails(variant):
+    pr = variant("examples/bracket")
+    set_manifest(pr, lambda m: m.update(bed=[10, 10, 10]))
+    tool("check", project=pr).fails("bed")
+
+
+@template_model
+@pytest.mark.parametrize("bad, needle", [
+    (lambda m: m["parts"][0].update(name="Bad Name"), "lower_snake_case"),
+    (lambda m: m["joints"]["lid_open"].update(min=50, max=10), "min <= max"),
+    (lambda m: m["parts"][2].update(parent="nobody"), "unknown parent"),
+    (lambda m: m.update(insertion=[{"name": "x", "parts": ["nobody"], "dir": [0, 0, 1], "distance": 5}]), "insertion"),
+])
+def test_bad_manifest_is_refused_with_a_reason(variant, bad, needle):
+    pr = variant(".")
+    set_manifest(pr, bad)
+    tool("doctor", project=pr).fails(needle)

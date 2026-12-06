@@ -29,6 +29,8 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 - `control/` — control software, only for models driven by code (`logic` skill). Project-owned.
 - `studio/`, `viewer/`, `.claude/`, `docs/patterns/` — the tooling. Template-owned: fix bugs here if you must,
   but don't put project-specific things in them.
+- `tests/` — tests of the tooling (template-owned). A change to `studio/` is not done until `python -m pytest`
+  passes; a new check gets a test that makes it fail.
 - `examples/` — small complete models: one per tier (static, moving, software-driven) and one per library
   (fasteners, mounts and cables, printed circuits, a fit-test gauge). Read them before inventing a structure.
 - `out/`, `renders/` — generated, git-ignored.
@@ -61,6 +63,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.sim.calibrate ACTUATOR [--hw]` / `studio.sim.service` | On the device: jog one actuator to find its real limits / write a start-at-boot service file |
 | `python -m studio.pending_marks [--done all]` | Marks from the viewer not yet handled / archive them |
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
+| `python -m pytest` | The tooling's own tests (`tests/`): every shipped model through every tool, and each check made to fail on purpose. Run after changing anything in `studio/` |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `limits`, `logic`,
 `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,

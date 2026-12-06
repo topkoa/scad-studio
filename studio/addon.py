@@ -25,7 +25,7 @@ import zipfile
 
 from .check import _libs, load, poses, save_solid, where, world_matrices
 from .export import export
-from .project import Project, args
+from .project import Project, args, subcommands
 
 
 def _spec(m):
@@ -160,7 +160,7 @@ def check_mesh(pr, path, reach=1.0, log=print):
 
 def main():
     ap = args(__doc__.split("\n")[0])
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = subcommands(ap, dest="cmd", required=True)
     sub.add_parser("kit", help="make the kit to hand out")
     c = sub.add_parser("check", help="check a mesh someone sent")
     c.add_argument("file")

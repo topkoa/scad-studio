@@ -186,6 +186,18 @@ is left alone and listed for merging by hand. `model/`, `control/` and your docs
   something is off, `python -m studio.doctor` is the place to start, and issues are welcome.
 - If your system's Python command is `python3`, change `python` in `.claude/settings.json` (the marks hook).
 
+## Tests
+
+```
+pip install -r requirements.txt pytest
+python -m pytest
+```
+
+Runs every shipped model through every tool, and breaks models on purpose to prove each check can fail
+(an overlap, a blocked insertion path, a cable through a wall, a screw no tool can reach, a misspelt variable).
+About two minutes. The same tests run on Linux, Windows and macOS for every change to the template. In a
+model made from the template they still work: the ones about the template's own example skip themselves.
+
 ## Roadmap
 
 Ideas, not promises: living hinges and threads as library parts, a wall-thickness check for every part, 3MF

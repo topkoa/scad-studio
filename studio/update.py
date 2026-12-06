@@ -30,7 +30,7 @@ from .project import args
 
 DEFAULT_REPO = "https://github.com/topkoa/scad-studio.git"
 TEMPLATE_PATHS = ["studio", "viewer", ".claude/skills", ".claude/settings.json", "docs/patterns", "docs/MANIFEST.md",
-                  "CLAUDE.md", "model/art.scad", "model/fasteners.scad", "model/electrics.scad", "model/mounts.scad", "examples", "requirements.txt", ".gitignore", ".gitattributes"]
+                  "CLAUDE.md", "model/art.scad", "model/fasteners.scad", "model/electrics.scad", "model/mounts.scad", "examples", "tests", "requirements.txt", ".gitignore", ".gitattributes"]
 SKIP_DIRS = {"__pycache__", "out", "renders", ".git"}
 
 

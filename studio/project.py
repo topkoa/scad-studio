@@ -241,3 +241,28 @@ def args(description, **extra):
     ap = argparse.ArgumentParser(description=description, **extra)
     ap.add_argument("--project", default=".", help="project folder holding model/ (default: current folder)")
     return ap
+
+
+def subcommands(ap, **kw):
+    """ap.add_subparsers(), with --project also accepted after the subcommand (tool mark x --project DIR)."""
+    sub = ap.add_subparsers(**kw)
+    plain = sub.add_parser
+
+    def add_parser(*a, **k):
+        sp = plain(*a, **k)
+        sp.add_argument("--project", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+        return sp
+    sub.add_parser = add_parser
+    return sub
+
+
+def size(text):
+    """"1000x700" or "700" (square) -> (width, height)."""
+    w, _, h = str(text).lower().partition("x")
+    try:
+        w, h = int(w), int(h or w)
+    except ValueError:
+        raise ManifestError(f"size must be WIDTHxHEIGHT or one number, not {text!r}") from None
+    if not (16 <= w <= 8000 and 16 <= h <= 8000):
+        raise ManifestError(f"size {text!r} is out of range (16 to 8000)")
+    return w, h

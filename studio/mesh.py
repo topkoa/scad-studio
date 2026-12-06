@@ -23,7 +23,7 @@ import sys
 
 from .check import _libs
 from .export import export
-from .project import Project, args
+from .project import Project, args, subcommands
 
 UNITS = {"mm": 1.0, "cm": 10.0, "m": 1000.0, "in": 25.4}
 
@@ -225,7 +225,7 @@ def skin(pr, part, mesh, min_wall=1.2, samples=20000, offset=(0, 0, 0), tol=None
 
 def main():
     ap = args(__doc__.split("\n")[0])
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = subcommands(ap, dest="cmd", required=True)
     i = sub.add_parser("info", help="look at a mesh file")
     i.add_argument("file")
     p = sub.add_parser("prep", help="repair, scale and add a mesh to model/mesh/")

@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from . import locate
-from .project import Project, args
+from .project import Project, args, subcommands
 from .scadrun import ScadError, scad
 
 FONT_FILES = (".ttf", ".otf", ".ttc")
@@ -287,7 +287,7 @@ def cmd_check(pr, a):
 
 def main():
     ap = args(__doc__.split("\n")[0])
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = subcommands(ap, dest="cmd", required=True)
     f = sub.add_parser("fonts", help="list fonts OpenSCAD can use")
     f.add_argument("word", nargs="?", help="only fonts whose name contains this")
     c = sub.add_parser("check", help="check an SVG or a piece of text at its final size")

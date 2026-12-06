@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .check import _libs, pose_of, world_matrices
 from .export import export
-from .project import Project, args
+from .project import Project, args, size
 from .render import VIEWS
 from .scene import shoot
 
@@ -115,9 +115,9 @@ def main():
     a = ap.parse_args()
     pr = Project(a.project)
     try:
-        w, _, h = a.size.partition("x")
+        wh = size(a.size)
         export(pr, log=lambda s: None)
-        d = guide(pr, (int(w), int(h)), a.view)
+        d = guide(pr, wh, a.view)
     except Exception as e:
         print(f"GUIDE FAILED\n{e}", file=sys.stderr)
         return 1

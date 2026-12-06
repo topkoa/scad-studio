@@ -39,7 +39,9 @@ def summary(f, root):
 def main(argv):
     root = Path.cwd()
     if "--project" in argv:
-        root = Path(argv[argv.index("--project") + 1]).resolve()
+        i = argv.index("--project")
+        root = Path(argv[i + 1]).resolve()
+        argv = argv[:i] + argv[i + 2:]
     if "--done" in argv:
         which = argv[argv.index("--done") + 1:] or ["all"]
         files = pending(root) if which == ["all"] else [(root / w).resolve() for w in which if not w.startswith("--")]

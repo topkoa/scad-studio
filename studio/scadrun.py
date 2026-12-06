@@ -20,7 +20,7 @@ from pathlib import Path
 from . import locate
 
 BAD = re.compile(r"^(ERROR: *\S.*|.*Can't parse.*|WARNING: (Ignoring unknown (variable|function|module)|"
-                 r"variable .* not specified as parameter|Can't open).*)", re.M)
+                 r"variable .* not specified as parameter|Can't (open|find)).*)", re.M)
 BARE = re.compile(r"^ERROR:\s*$", re.M)
 
 
@@ -28,9 +28,42 @@ class ScadError(RuntimeError):
     pass
 
 
+INCLUDE = re.compile(r"^\s*include\s*<([^>]+)>", re.M)
+
+
+def _assigned(src, name, seen):
+    """Is `name = ...` written in this file or one it includes? (-D does not reach files brought in with use.)"""
+    src = Path(src).resolve()
+    if src in seen or not src.is_file():
+        return False
+    seen.add(src)
+    text = src.read_text(encoding="utf-8", errors="replace")
+    if re.search(rf"(?<![\w$]){re.escape(name)}\s*=(?!=)", text):
+        return True
+    return any(_assigned(src.parent / inc.strip(), name, seen) for inc in INCLUDE.findall(text))
+
+
+def unknown_defines(args):
+    """Names given with -D that the model never assigns. OpenSCAD accepts those without a word, so a misspelt
+    joint or selector would quietly draw the model unchanged."""
+    files = [a for a in args if a.lower().endswith(".scad") and Path(a).is_file()]
+    names = [args[i + 1].split("=", 1)[0].strip() for i, a in enumerate(args[:-1]) if a == "-D"]
+    if not files:
+        return []
+    return [n for n in names if not n.startswith("$") and not _assigned(files[-1], n, set())]
+
+
 def scad(args, check=True, allow_empty=False, **kw):
     exe = locate.openscad()
     args = [str(a) for a in args]
+    if check:
+        unknown = unknown_defines(args)
+        if unknown:
+            out = Path(args[args.index("-o") + 1]) if "-o" in args else None
+            if out is not None and out.exists():
+                out.unlink()
+            raise ScadError(f"the model has no variable named {', '.join(unknown)} (given with -D): "
+                            f"it must be assigned at the top level of the main file or a file it includes")
     cmd = [str(exe.path)] + (["--backend=Manifold"] if exe.manifold else []) + args
     out = Path(args[args.index("-o") + 1]) if "-o" in args else None
     if out is not None and out.exists():
