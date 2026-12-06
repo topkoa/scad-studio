@@ -361,7 +361,7 @@ def check(pr, log=print, pictures=True):
             if v > worst.get((a, b), (0,))[0]:
                 worst[(a, b)] = (v, label, joints, cut)
     fil = {p["name"]: m.get("filaments", {}).get(p.get("filament")) for p in m["parts"]}
-    flexible = {n for n in fil if F.flexible(fil[n])}
+    flexible = {n for n in fil if F.flexible(fil[n])} | {p["name"] for p in m["parts"] if p.get("flexible") is True}   # a bought O-ring has no filament
     for (a, b), (v, label, joints, cut) in worst.items():
         soft = [n for n in (a, b) if n in flexible]
         at, size = where(cut)

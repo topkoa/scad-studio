@@ -58,6 +58,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `item`, `qty`, `note` | For the parts sheet. `item`: what a bought part is called in a shop (same text = counted together); `qty`: pieces one bought part draws; `note`: printed in the part's row |
 | `filament` | Id from `filaments`: what this part is printed in. Sets its colour in the viewer when `color` is absent |
 | `print_with` | Name of another part this one is printed fused into, as one multi-filament object |
+| `flexible` | `true` for a soft part that has no filament to say so (a bought O-ring): where it presses into another part the check reports a squeeze, not a clash. Printed parts get this from their filament's material |
 | `flexure` | `true` for a strip that bends (a living hinge), drawn as a stiff link: left out of the collision test and the wall-thickness check. The parts it joins are still checked against each other |
 | `print` | `false`, or options for `studio.print_prep`: `up`, `qty`, `mirror`, `material`, `settings` (a name from `print_settings`) |
 | `supplier`, `price`, `pack`, `url`, `status` | On a bought part: shopping details (see `buy`) |

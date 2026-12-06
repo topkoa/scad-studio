@@ -1,0 +1,31 @@
+{
+  "name": "sealedbox",
+  "description": "Example of seals: a lid screwed down onto a bead of flexible filament printed into it, a ridge on the box's rim pressing into the bead, and a flexible grommet for a cable.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "filaments": {
+    "grey":   {"label": "Grey PETG", "material": "PETG", "color": "#8fa3b8", "slot": 1,
+               "notes": "box. Four or more walls and five or more top and bottom layers: thin printed walls weep"},
+    "orange": {"label": "Orange PETG", "material": "PETG", "color": "#e0a23a", "slot": 2, "notes": "lid. Walls and layers as the box"},
+    "rubber": {"label": "Black TPU 95A", "material": "TPU", "color": "#2b2b2e", "slot": 3,
+               "notes": "the seal, printed fused into the lid on a multi-filament printer, and the grommet"}
+  },
+  "parts": [
+    {"name": "box", "label": "Box", "filament": "grey", "explode": [0, 0, 0], "print": {"up": [0, 0, 1]}},
+    {"name": "lid", "label": "Lid", "filament": "orange", "parent": "box", "explode": [0, 0, 30], "print": {"up": [0, 0, -1]},
+     "note": "prints top face down, so the seal is laid last"},
+    {"name": "seal", "label": "Lid seal", "filament": "rubber", "parent": "lid", "print_with": "lid", "explode": [0, 0, 30]},
+    {"name": "grommet", "label": "Cable grommet", "filament": "rubber", "parent": "box", "explode": [0, -20, 0], "print": {"up": [0, 1, 0]}}
+  ],
+  "hardware": "$hardware",
+  "access": [
+    {"name": "fitting the inserts", "at": "$insert_pos", "from": [0, 0, 1], "tool_d": 8, "tool_len": 60, "without": ["lid", "seal"]},
+    {"name": "lid screws", "at": "$screw_pos", "from": [0, 0, 1], "tool_d": 6, "tool_len": 80}
+  ],
+  "steps": [
+    {"title": "Fit the inserts", "text": "Press a heat-set insert into each screw post with a soldering iron, until it sits flush.", "parts": ["box"]},
+    {"title": "Grommet and cable", "text": "Push the grommet's sloped end through the hole in the wall from outside until it springs out inside. Push the cable through the grommet.", "parts": ["grommet"]},
+    {"title": "Screw the lid down", "text": "Set the lid on the box and drive the four screws until the lid meets the rim all round. The rim's ridge is now pressed into the seal; tightening further adds nothing.", "parts": ["lid", "seal"]}
+  ]
+}

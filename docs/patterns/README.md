@@ -11,6 +11,7 @@ Motion (no code needed):
 - [slider.md](slider.md) — anything that slides in a straight line: drawers, latches, pistons
 - [gears.md](gears.md) — spur gears, rack and pinion, worm and wheel: spacing, phase, ratios, proving the mesh; other fixed-ratio followers
 - [wheels.md](wheels.md) — wheels with a soft tyre, shafts and the holes that grip them, universal joints, a follower by table
+- [rod-ends.md](rod-ends.md) — rod ends (heim joints): a link between things that do not move in one plane; a part with a list of joints
 - [tracks.md](tracks.md) — tank treads: hinged links round two sprockets, printed one link many times
 - [pan-tilt.md](pan-tilt.md) — one joint carried by another
 - [servo-linkage.md](servo-linkage.md) — horn, pushrod and lever: motion a fixed ratio can't describe
@@ -18,6 +19,7 @@ Motion (no code needed):
 Joining parts:
 
 - [threads.md](threads.md) — printed screw threads: caps, necks, big bolts and nuts; fit, pitch, how to print them
+- [seals.md](seals.md) — keeping water and dust out: O-rings, a printed TPU bead, gaskets, a cable grommet; what a printed box can and cannot keep out
 - [fasteners.md](fasteners.md) — screws, heat-set threaded inserts, nut traps, magnets: hole sizes, design rules, hardware list, tool access
 - [printed-circuits.md](printed-circuits.md) — conductive filament: traces, touch pads, LEDs, joining wires and plugs, measuring a filament
 

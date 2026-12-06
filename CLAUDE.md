@@ -23,9 +23,9 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
   (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
   on faces) and `art/` (SVG and font files), `fasteners.scad` (holes for screws, heat-set inserts, nuts,
   magnets), `electrics.scad` (conductive traces, touch pads, terminals, pin headers), `mounts.scad` (board
-  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `gears.scad` (spur gears, rack, worm and wheel), `drive.scad` (shafts, wheels with a tyre, universal joints, rod ends, tracks), `flexures.scad` (living hinge, flat spring, how far plastic may bend), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
+  standoffs, rails, latches, tie anchors), `threads.scad` (printed screw threads: rod and matching cutter), `gears.scad` (spur gears, rack, worm and wheel), `drive.scad` (shafts, wheels with a tyre, universal joints, rod ends, tracks), `flexures.scad` (living hinge, flat spring, how far plastic may bend), `seals.scad` (O-ring grooves, a printed flexible bead, gasket, cable grommet), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
   from and its licence), `printed.json` (what has been printed). Project-owned, except the libraries
-  `art.scad`, `fasteners.scad`, `electrics.scad`, `mounts.scad`, `threads.scad`, `gears.scad`, `drive.scad` and `flexures.scad`, which the
+  `art.scad`, `fasteners.scad`, `electrics.scad`, `mounts.scad`, `threads.scad`, `gears.scad`, `drive.scad`, `flexures.scad` and `seals.scad`, which the
   template updates.
 - `control/` — control software, only for models driven by code (`logic` skill). Project-owned.
 - `studio/`, `viewer/`, `.claude/`, `docs/patterns/` — the tooling. Template-owned: fix bugs here if you must,
@@ -33,7 +33,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 - `tests/` — tests of the tooling (template-owned). A change to `studio/` is not done until `python -m pytest`
   passes; a new check gets a test that makes it fail.
 - `examples/` — small complete models: one per tier (static, moving, software-driven) and one per library
-  (fasteners, mounts and cables, printed circuits, printed threads, gears, wheels and shafts, flexures, a fit-test gauge). Read them before inventing a structure.
+  (fasteners, mounts and cables, printed circuits, printed threads, gears, wheels and shafts, flexures, seals, a fit-test gauge). Read them before inventing a structure.
 - `out/`, `renders/` — generated, git-ignored.
 
 ## Tools (run from the project folder; all take `--project DIR`)
@@ -69,9 +69,9 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `limits`, `logic`,
 `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,
-`filaments`, `artwork`, `fasteners`, `gears`, `drivetrain`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`,
+`filaments`, `artwork`, `fasteners`, `seals`, `gears`, `drivetrain`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`,
 `parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`. Manifest reference: `docs/MANIFEST.md`.
-Recipes for hinges, living hinges, springs and snap hooks, gears, wheels and universal joints, rod ends (heim joints), linkages, fasteners, printed threads, electronics bays, imported meshes, printed circuits, multi-filament
+Recipes for hinges, living hinges, springs and snap hooks, gears, wheels and universal joints, rod ends (heim joints), linkages, fasteners, seals (O-rings, gaskets, printed TPU beads), printed threads, electronics bays, imported meshes, printed circuits, multi-filament
 and flexible parts, servos, lights, buttons, behaviours, first power-up, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
@@ -90,6 +90,9 @@ straight from the pin to the geometry in the part's module.
 - Screws, threaded inserts, nuts and magnets: holes come from `fasteners.scad`, never hand-typed diameters;
   each group of fasteners gets an `access` entry and a hardware line (`fasteners` skill). Printed threads
   (M8 and up: caps, necks, knobs) come from `threads.scad`, rod and cutter at the same height.
+- A joint that has to keep water or dust out: `seals` skill. Grooves, beads and grommets come from `seals.scad`,
+  the squeeze goes through `seal_check`, screws stay outside the seal line. Say what the check cannot see:
+  whether the printed walls themselves are tight.
 - Gears come from `gears.scad` (`gears` skill): spacing, phase and ratios from its helpers, and the driving
   joint gets `"check_steps"` so the collision check tries the teeth through the whole travel. Wheels, tyres,
   shafts and their holes, universal joints, rod ends (heim joints) and tracks come from `drive.scad` (`drivetrain` skill).
