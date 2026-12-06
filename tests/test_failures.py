@@ -110,3 +110,14 @@ def test_a_strip_not_marked_as_a_flexure_is_checked_like_any_part(variant):
     set_manifest(pr, lambda m: m["parts"][1].pop("flexure"))
     r = tool("check", project=pr).fails("strip")
     assert "overlap" in r.out or "wall" in r.out
+
+
+def test_a_screw_joint_with_the_wrong_lead_or_direction_jams(variant):
+    pr = variant("examples/jar")
+    tool("check", project=pr).ok()                           # the cap unscrews clear through its whole travel
+    set_manifest(pr, lambda m: m["parts"][1]["joint"].update(lead=2))          # the thread's pitch is 3
+    tool("check", project=pr).fails("overlap", "cap_turn")
+    set_manifest(pr, lambda m: m["parts"][1]["joint"].update(lead="$thread_lead", axis=[0, 0, -1]))
+    tool("check", project=pr).fails("overlap")
+    set_manifest(pr, lambda m: m["parts"][1]["joint"].pop("lead"))
+    tool("doctor", project=pr).fails("lead")

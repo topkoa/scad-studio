@@ -1,6 +1,6 @@
 {
   "name": "jar",
-  "description": "Example of printed threads: a pot with a threaded neck and a screw cap, modelled screwed home.",
+  "description": "Example of printed threads: a pot with a threaded neck and a screw cap that unscrews.",
   "units": "mm",
   "source": "model/parts.scad",
   "bed": [220, 220, 250],
@@ -8,7 +8,15 @@
     {"name": "jar", "label": "Pot", "color": "#d8b26e", "explode": [0, 0, 0], "print": {"up": [0, 0, 1]},
      "note": "print upright: a thread lying down comes out oval"},
     {"name": "cap", "label": "Cap", "color": "#6ea8d8", "parent": "jar", "explode": [0, 0, 30], "print": {"up": [0, 0, -1]},
-     "note": "print top down, thread upright"}
+     "note": "print top down, thread upright",
+     "joint": {"id": "cap_turn", "type": "screw", "origin": "$thread_axis", "axis": [0, 0, 1], "lead": "$thread_lead"}}
+  ],
+  "joints": {
+    "cap_turn": {"label": "Unscrew the cap", "min": 0, "max": 1260, "rest": 0, "unit": "deg"}
+  },
+  "animations": [
+    {"name": "Unscrew and screw on", "loop": true,
+     "keys": [{"t": 0, "cap_turn": 0}, {"t": 4, "cap_turn": 1260}, {"t": 5, "cap_turn": 1260}, {"t": 9, "cap_turn": 0}]}
   ],
   "steps": [
     {"title": "Screw the cap on", "text": "About three turns. If it binds, raise thread_fit by 0.1 and print the cap again.", "parts": ["jar", "cap"]}

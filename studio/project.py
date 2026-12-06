@@ -85,10 +85,13 @@ def validate(m):
         j = p.get("joint")
         if j is not None:
             _need(isinstance(j, dict) and j.get("id") in joints, f"part {n}: joint id {j.get('id') if isinstance(j, dict) else j!r} is not in \"joints\"")
-            _need(j.get("type") in ("revolute", "prismatic"), f"part {n}: joint type must be revolute or prismatic")
+            _need(j.get("type") in ("revolute", "prismatic", "screw"), f"part {n}: joint type must be revolute, prismatic or screw")
             _vec(j.get("axis"), f"part {n}: joint axis")
-            if j["type"] == "revolute":
+            if j["type"] in ("revolute", "screw"):
                 _vec(j.get("origin"), f"part {n}: joint origin")
+            if j["type"] == "screw":
+                _need(_num(j.get("lead")) and j.get("lead") != 0,
+                      f'part {n}: a screw joint needs "lead": mm moved along the axis per turn (thread pitch times starts)')
     for p in parts:                                   # no loops in the parent chain
         seen, q = set(), p
         while "parent" in q:

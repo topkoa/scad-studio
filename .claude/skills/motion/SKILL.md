@@ -15,11 +15,14 @@ work plus one pose module in the SCAD. Worked example: the hinged box in `model/
    `studio_values = [["hinge_pos", hinge_pos], ...];` in `parts.scad`.
 2. **Range.** In `studio.json`:
    `"joints": {"lid_open": {"label": "Lid", "min": 0, "max": 110, "rest": 0, "unit": "deg"}}`
-   Revolute values are degrees, prismatic are mm. `rest` is the pose the part is modelled in.
+   Revolute and screw values are degrees, prismatic are mm. `rest` is the pose the part is modelled in.
 3. **Attach it to the part:**
    `"joint": {"id": "lid_open", "type": "revolute", "origin": "$hinge_pos", "axis": [-1, 0, 0]}`
    - `axis` direction sets which way positive turns (right-hand rule). If it opens the wrong way, negate it.
    - `"type": "prismatic"` needs only `axis`; the part slides `value` mm along it.
+   - `"type": "screw"` (a threaded cap, a leadscrew nut): `origin`, `axis` and `"lead"` (mm along the axis per
+     turn: the thread's pitch times its starts). Values are degrees; the part turns and advances together.
+     With a right-handed thread and the axis pointing the way the part comes off, positive unscrews.
    - Parts that ride along (a knob on the lid) get `"parent": "lid"` and no joint of their own.
    - A part carried by one joint and moved by another (tilt on top of pan): parent it to the pan part and
      give it the tilt joint. Origins and axes are always written for the rest pose.

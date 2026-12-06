@@ -65,6 +65,8 @@ def joint_matrix(np, j, value):
     o = np.array(j["origin"], float)
     m[:3, :3] = r
     m[:3, 3] = o - r @ o
+    if j["type"] == "screw":                           # turns, and moves along the axis by `lead` mm for every turn
+        m[:3, 3] += axis * float(j["lead"]) * value / 360
     return m
 
 

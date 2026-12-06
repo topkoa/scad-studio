@@ -183,3 +183,16 @@ def test_a_variable_is_only_called_unknown_when_that_is_certain(tmp_path):
     assert known("cube") == ["cube"]                         # used, never assigned
     main.write_text("include <some_library/std.scad>\npart = 1;\n", encoding="utf-8")
     assert known("anything") == [], "an include that cannot be read from here may define it"
+
+
+def test_screw_joint_turns_and_advances():
+    np = pytest.importorskip("numpy")
+    from studio.check import joint_matrix
+    j = {"type": "screw", "origin": [5, 0, 0], "axis": [0, 0, 2], "lead": 3}
+    assert np.allclose(joint_matrix(np, j, 0), np.eye(4))
+    one = joint_matrix(np, j, 360)
+    assert np.allclose(one[:3, :3], np.eye(3), atol=1e-9) and np.allclose(one[:3, 3], [0, 0, 3])
+    quarter = joint_matrix(np, j, 90) @ np.array([6, 0, 0, 1.0])               # a point 1 mm from the axis
+    assert np.allclose(quarter[:3], [5, 1, 0.75])
+    plain = joint_matrix(np, {**j, "type": "revolute"}, 90) @ np.array([6, 0, 0, 1.0])
+    assert np.allclose(plain[:3], [5, 1, 0])

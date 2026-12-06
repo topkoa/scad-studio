@@ -18,7 +18,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `defines` | Extra OpenSCAD variables set on every run, e.g. `{"detail": 2}` |
 | `bed` | Printer bed `[x, y, z]` mm |
 | `parts` | List of parts (below). Required |
-| `joints` | `{id: {"min", "max", "rest", "label", "unit"}}`. Degrees for revolute, mm for prismatic. `"driven": true` = set by `model/kinematics.js`, no slider |
+| `joints` | `{id: {"min", "max", "rest", "label", "unit"}}`. Degrees for revolute and screw, mm for prismatic. `"driven": true` = set by `model/kinematics.js`, no slider |
 | `coupled` | `[{"joint", "from", "ratio", "offset"}]`: joint = from x ratio + offset |
 | `kinematics` | `true` to load `model/kinematics.js` (`export function derive(joints, manifest)`) |
 | `animations` | `[{"name", "loop", "keys": [{"t": seconds, "<joint>": value, ...}]}]` |
@@ -52,7 +52,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `label`, `color`, `group` | For the viewer's parts list. `"metal": true` for a metallic look |
 | `parent` | The part this one is fixed to or hinged on; it follows the parent's motion |
 | `explode` | Offset in mm at 100% pull-apart, in the part's rest frame |
-| `joint` | How it moves relative to its parent: `revolute` (needs `origin`, `axis`) or `prismatic` (`axis`) |
+| `joint` | How it moves relative to its parent: `revolute` (needs `origin`, `axis`), `prismatic` (`axis`) or `screw` (`origin`, `axis`, `lead`: mm along the axis per turn) |
 | `kind` | `"bought"`: shown and collision-checked, never printed |
 | `id` | The ID engraved on the part (`part-ids` skill), shown in the parts sheet |
 | `item`, `qty`, `note` | For the parts sheet. `item`: what a bought part is called in a shop (same text = counted together); `qty`: pieces one bought part draws; `note`: printed in the part's row |

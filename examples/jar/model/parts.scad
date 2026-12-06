@@ -1,5 +1,5 @@
 // Jar: a pot and a screw cap. Shows printed threads (threads.scad): a threaded neck and the cap that fits it.
-// Units mm. Front faces -Y, top is +Z. The cap is modelled screwed home.
+// Units mm. Front faces -Y, top is +Z. The cap is modelled screwed home; a screw joint unscrews it.
 
 use <../../../model/threads.scad>         // in your own project: use <threads.scad>
 
@@ -23,6 +23,10 @@ grip_d    = 3;
 neck_z = body_h - neck_h;                                   // the shoulder the thread starts from
 cap_z  = neck_z + cap_gap;                                  // underside of the cap's skirt
 cap_h  = body_h + cap_gap + cap_top - cap_z;
+
+cap_turn = 0;                                               // joint: degrees unscrewed (anticlockwise seen from above)
+studio_values = [["thread_axis", [0, 0, neck_z]], ["thread_lead", pitch]];      // for the manifest's screw joint
+for (v = studio_values) echo(str("STUDIO ", v[0], "=", v[1]));
 
 $fa = 4;
 $fs = 0.4;
@@ -49,5 +53,8 @@ module cap() {
 
 if (part == "jar") jar();
 else if (part == "cap") cap();
-else if (part == "assembly") { color("#d8b26e") jar(); color("#6ea8d8") cap(); }
+else if (part == "assembly") {
+    color("#d8b26e") jar();
+    translate([0, 0, pitch * cap_turn / 360]) rotate([0, 0, cap_turn]) color("#6ea8d8") cap();
+}
 else assert(false, str("unknown part: ", part));

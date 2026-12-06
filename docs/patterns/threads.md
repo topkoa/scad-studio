@@ -29,6 +29,21 @@ if the cutter starts at another height the threads cross and the check says so.
 | Hollow rod | the bore may be up to `thread_minor_d(d, pitch)` minus two walls |
 | Length | three turns engaged is plenty for a cap; more only adds friction |
 
+## Unscrewing it
+
+```json
+{"name": "cap", "parent": "jar",
+ "joint": {"id": "cap_turn", "type": "screw", "origin": "$thread_axis", "axis": [0, 0, 1], "lead": "$thread_lead"}}
+"joints": {"cap_turn": {"label": "Unscrew the cap", "min": 0, "max": 1260, "rest": 0, "unit": "deg"}}
+```
+
+A screw joint turns the part about `axis` through `origin` and moves it along the axis by `lead` mm for every
+turn. `lead` is the pitch times the starts. With these threads (right-handed) and the axis pointing the way
+the part comes off, positive degrees unscrew. `max`: the threaded length divided by the lead, times 360, and
+a little more. The collision check then runs through the travel, and `python -m studio.limits` says where
+screwing tighter stops (the cap's skirt on the shoulder) and that nothing jams on the way off. A wrong lead
+or a reversed axis shows up as a collision part-way.
+
 ## Printing
 
 - Thread axis upright. Lying down, the flanks hang over and the thread comes out oval.
@@ -40,7 +55,6 @@ if the cutter starts at another height the threads cross and the check says so.
 
 ## Pitfalls
 
-- The viewer cannot show something being screwed in (a joint turns or slides, not both). Model it screwed home.
 - Different heights for rod and cutter: the threads are out of step and collide. Share one variable.
 - `fit` on both parts: only the cutter takes it.
 - A cap whose skirt lands on the shoulder before the thread is home: leave a gap (`cap_gap` in the example).

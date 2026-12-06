@@ -23,8 +23,9 @@
 // thread comes out oval. The flanks here are 30 degrees from flat, as on a metric thread: a steep overhang, but
 // only a millimetre or two long, which prints without supports at these pitches when the axis is upright.
 //
-// The viewer cannot show something being screwed in (a joint turns or slides, not both). Model the parts
-// screwed home; the collision check then proves the threads clear each other.
+// Model the parts screwed home. Give the part that turns a screw joint in the manifest ("type": "screw",
+// "lead": pitch * starts) and the viewer unscrews it, while the collision check proves the threads clear
+// each other all the way off. See docs/patterns/threads.md.
 
 function thread_pitch(d) =
     d < 3.5 ? 0.5 : d < 4.5 ? 0.7 : d < 5.5 ? 0.8 : d < 7 ? 1.0 : d < 9 ? 1.25 : d < 11 ? 1.5 : d < 14 ? 1.75 :

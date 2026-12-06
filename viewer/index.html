@@ -413,9 +413,10 @@ function frame() {
       const jd = p.def.joint, m = p.pose.matrix.identity();
       if (jd && jd.id in j) {
         axis.fromArray(jd.axis).normalize();
-        if (jd.type === "revolute") {
-          const o = jd.origin;
-          m.makeTranslation(o[0], o[1], o[2]).multiply(R.makeRotationAxis(axis, j[jd.id] * Math.PI / 180)).multiply(T.makeTranslation(-o[0], -o[1], -o[2]));
+        if (jd.type === "revolute" || jd.type === "screw") {
+          const o = jd.origin, up = jd.type === "screw" ? jd.lead * j[jd.id] / 360 : 0;     // a screw also moves along its axis
+          m.makeTranslation(o[0] + axis.x * up, o[1] + axis.y * up, o[2] + axis.z * up)
+           .multiply(R.makeRotationAxis(axis, j[jd.id] * Math.PI / 180)).multiply(T.makeTranslation(-o[0], -o[1], -o[2]));
         } else m.makeTranslation(axis.x * j[jd.id], axis.y * j[jd.id], axis.z * j[jd.id]);
       }
       const at = stepOf[p.def.name];

@@ -103,7 +103,10 @@ insert or nut as above.
   clamping thread wants a single start.
 - `fit` is a starting value. Say so, and offer a test pair (a 10 mm ring of each) before a long print.
 - Both parts print with the thread axis upright: set `"print": {"up": ...}` on each part.
-- Tell the user the viewer cannot show the screwing motion, only the parts home and pulled apart.
+- Give the part that turns a screw joint so it unscrews in the viewer and the check covers the whole travel:
+  `"joint": {"id": "cap_turn", "type": "screw", "origin": "$thread_axis", "axis": [0, 0, 1], "lead": "$thread_lead"}`
+  with `lead` = pitch times starts and a range in degrees long enough to come off (`motion` skill). Then
+  `python -m studio.limits`: it must be clear to the end, and it tells you where screwing tighter stops.
 
 Honest limits: the access check is a straight cylinder, so it knows nothing of a hand, an angled driver or
 a ball-end key; and it covers only the fasteners that were declared.

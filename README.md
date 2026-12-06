@@ -62,7 +62,7 @@ That shows the example (a box with a hinged lid).
 | **Live 3D viewer** | Orbit, joint sliders, animations, exploded view with assembly steps, cut plane, show / hide / see-through per part. Reloads when the model changes; shows the error and keeps the last good model when it doesn't build |
 | **Marks for Claude** | Pins and boxed areas with notes, saved with a picture. A hook hands them to Claude with your next message. Coordinates are OpenSCAD coordinates, so Claude goes straight to the geometry |
 | **Measuring** | Click two spots for the distance between them (snaps to corners). The number follows the joints, so you can read a gap with the lid open. Add "make this 90" and send it like a pin |
-| **Motion** | Hinges, slides, gears and linkages described in one manifest file; the viewer poses the parts |
+| **Motion** | Hinges, slides, screws, gears and linkages described in one manifest file; the viewer poses the parts |
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
 | **Design checks** | Real collision tests through every joint's travel, each overlap located and drawn in red; closed-mesh, single-body and fits-the-bed checks; proof that a screwdriver (or soldering iron) can reach every fastener you declare, and that every part you say slides in really can |
 | **Wall thickness** | Measures every printed part for walls too thin to print (the floor under a pocket, the web beside a hole) and shows where, dotted in red |
@@ -72,7 +72,7 @@ That shows the example (a box with a hinged lid).
 | **Imported meshes** | Build on a downloaded STL or a scan: repaired, scaled, its source and licence on record, and a check that hollowing it did not break through the skin |
 | **Fasteners** | A library of correct holes for screws, heat-set threaded inserts, nut traps and magnets (M2 to M6). The hardware to buy is counted from the model |
 | **Living hinges** | Parts printed flat in one piece and folded on a thin strip. The viewer folds it, and the checks prove the gap is wide enough to close |
-| **Printed threads** | Screw caps, threaded necks, big bolts and nuts: a rod and its matching hole with the clearance you choose, and the collision check proves they mesh |
+| **Printed threads** | Screw caps, threaded necks, big bolts and nuts: a rod and its matching hole with the clearance you choose, and the collision check proves they mesh. A screw joint unscrews them in the viewer |
 | **Print prep** | Bed-ready STLs with the best orientation picked, a report, and a list of parts that need particular print settings |
 | **Print progress** | Remembers what you printed and tells you which parts a later design change means printing again |
 | **Fit test** | A gauge and plug that find the clearances your printer and filament really need, before a long print |
@@ -205,8 +205,7 @@ model made from the template they still work: the ones about the template's own 
 
 ## Roadmap
 
-Ideas, not promises: nesting odd shapes when packing plates, a screw motion in the viewer, more flexures
-(snap arms, springs). Issues and pull requests welcome.
+Ideas, not promises: nesting odd shapes when packing plates, more flexures (snap arms, springs). Issues and pull requests welcome.
 
 ## License
 
