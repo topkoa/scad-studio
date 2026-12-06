@@ -17,10 +17,10 @@ real model starts.
 
 | Part | What | Made how |
 |---|---|---|
-| `base` | Box with two hinge knuckles | printed |
+| `base` | Box with two hinge knuckles, text engraved on the front | printed |
 | `lid` | Lid with the centre knuckle and a thumb tab | printed |
 | `pin` | Hinge pin with a head | printed, PETG |
-| `lid_mark` | Disc inlaid in the lid, second colour | printed with the lid |
+| `lid_mark` | Star (from an SVG) inlaid in the lid, second colour | printed with the lid |
 | `feet` | Four flexible grip pads flush in the underside | printed with the base, TPU |
 
 ## Motion

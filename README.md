@@ -65,8 +65,9 @@ That shows the example (a box with a hinged lid).
 | **Design checks** | Real collision tests through every joint's travel, plus closed-mesh, single-body and fits-the-bed checks |
 | **Print prep** | Bed-ready STLs with the best orientation picked, and a report |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `filaments`, `setup`: the workflow written down, so Claude does it the same way every time |
-| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
+| **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `filaments`, `artwork`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
 
@@ -97,6 +98,7 @@ with `python -m studio.sim.run --hw`.
 model/studio.json      the manifest: parts, colours, joints, explode vectors, actuators, inputs
 model/spec.scad        every dimension, named
 model/parts.scad       one module per part, selected with -D part="name"
+model/art.scad, art/   text and SVG artwork on faces; SVG and font files
 control/               control software (only for software-driven models)
 docs/SPEC.md           the design brief        docs/STATUS.md   the design log
 studio/                the tools (Python, standard library; checks and print prep use trimesh + manifold3d)

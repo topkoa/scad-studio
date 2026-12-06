@@ -11,8 +11,9 @@ Motion (no code needed):
 - [pan-tilt.md](pan-tilt.md) — one joint carried by another
 - [servo-linkage.md](servo-linkage.md) — horn, pushrod and lever: motion a fixed ratio can't describe
 
-Printing:
+Surface and printing:
 
+- [text-and-svg.md](text-and-svg.md) — names, labels, logos and icons: raised, engraved or inlaid; fonts; what SVG import really does
 - [multi-material.md](multi-material.md) — a filament per part, inlays and lettering, flexible TPU parts, mixing materials
 
 Control software:

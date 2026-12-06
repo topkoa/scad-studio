@@ -1,6 +1,6 @@
 {
   "name": "hinged-box",
-  "description": "Example model: a box with a hinged lid on a printed pin.",
+  "description": "Example model: a box with a hinged lid, an inlaid star, engraved text and soft pads.",
   "units": "mm",
   "source": "model/parts.scad",
   "bed": [220, 220, 250],

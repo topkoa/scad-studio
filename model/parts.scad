@@ -1,6 +1,7 @@
 // Hinged box: the example model. One module per part, a `part` selector at the top, a dispatch at the bottom.
 // Open this file in OpenSCAD to see the whole assembly; the tools export one part at a time with -D part="name".
 include <spec.scad>
+use <art.scad>            // text and SVG artwork on faces: art_text2d, art_svg2d, art_cut, art_fill, art_raised
 
 part = "assembly";      // assembly | base | feet | lid | lid_mark | pin
 lid_open = 0;           // joint (degrees): poses the assembly preview, same name as the joint id in studio.json
@@ -34,6 +35,7 @@ module base() {
         translate([-box.x / 2 + wall, -box.y / 2 + wall, floor_t]) cube([box.x - 2 * wall, box.y - 2 * wall, box.z]);
         at_hinge() cylinder(d = pin_d + pin_fit, h = box.x, center = true);
         feet();                                             // pockets the pads are printed into
+        art_cut([0, -box.y / 2, label_z], "front", label.y) art_text2d(label_text, size = label.x);     // engraved on the front
     }
 }
 
@@ -56,13 +58,15 @@ module lid() {
             }
         }
         at_hinge() cylinder(d = pin_d + pin_free, h = box.x, center = true);
-        mark_shape(1);                                                                                 // pocket for the inlay
+        art_cut(mark_at, "top", mark.y) mark_art();                                                    // pocket for the inlay
     }
 }
 
-// The inlay: its own part, filling the pocket exactly, printed with the lid in another filament.
-module mark_shape(over = 0) { translate([mark_pos.x, mark_pos.y, box.z + lid_t - mark.y]) cylinder(d = mark.x, h = mark.y + over); }
-module lid_mark() { mark_shape(); }
+// The inlay: an SVG star, its own part, printed with the lid in another filament. The pocket (art_cut, above)
+// and the inlay (art_fill) are made from the same 2D module, so one always fills the other exactly.
+mark_at = [mark_pos.x, mark_pos.y, box.z + lid_t];          // a point on the lid's top face
+module mark_art() { art_svg2d("art/star.svg", width = mark.x); }
+module lid_mark() { art_fill(mark_at, "top", mark.y) mark_art(); }
 
 module pin() {
     len = 3 * knuckle_w + 2 * knuckle_gap;

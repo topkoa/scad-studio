@@ -8,6 +8,7 @@
       "Bash(python -m studio.check:*)",
       "Bash(python -m studio.print_prep:*)",
       "Bash(python -m studio.pending_marks:*)",
+      "Bash(python -m studio.art:*)",
       "Bash(python -m studio.sim.run:*)"
     ]
   },

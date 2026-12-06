@@ -20,7 +20,8 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 ## Layout
 
 - `model/` — the design. `studio.json` (manifest: parts, colours, joints, explode, actuators), `spec.scad`
-  (shared dimensions), `parts.scad` (one module per part + the `part` dispatch). Project-owned.
+  (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
+  on faces) and `art/` (SVG and font files). Project-owned.
 - `control/` — control software, only for models driven by code (`logic` skill). Project-owned.
 - `studio/`, `viewer/`, `.claude/`, `docs/patterns/` — the tooling. Template-owned: fix bugs here if you must,
   but don't put project-specific things in them.
@@ -38,11 +39,12 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.render [--part P] [--set joint=value] [--views iso,front,...]` | PNGs in `renders/` for you to look at |
 | `python -m studio.check` | Collisions through each joint's travel + closed / one body / fits the bed |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
+| `python -m studio.art check art/x.svg --width 30` / `check --text "..." --font "..."` / `fonts [word]` | Check an SVG or text at its final size (dropped elements, too-thin features, missing font) with a picture; list fonts |
 | `python -m studio.sim.run --seconds 5 [--press ID] [--mode M]` | Run the control code without the viewer and print its state |
 | `python -m studio.pending_marks [--done all]` | Marks from the viewer not yet handled / archive them |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`,
-`check`, `print`, `filaments`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, multi-filament and flexible
+`check`, `print`, `filaments`, `artwork`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, multi-filament and flexible
 parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
@@ -81,6 +83,8 @@ straight from the pin to the geometry in the part's module.
 - `-D` reaches top-level variables of the main file and of `include`d files, not `use`d ones. The last
   assignment wins, so to silence an included file's own preview set its selector after the `include`.
 - Use `include` for dimensions, `use` for modules from files that draw something at top level.
+- A font that isn't found does not fail: OpenSCAD quietly draws another. `python -m studio.art check --text`
+  catches it. In SVG import every closed shape is filled, and `<text>` is dropped (`artwork` skill).
 - Check your work on Windows shells: write multi-line edits with the edit tools, not shell heredocs.
 
 ## Rules
