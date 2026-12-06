@@ -70,7 +70,7 @@ def collect(pr):
             material = fil.get("material") or spec.get("material") or "PLA"
             vol = float(abs(t.volume)) / 1000
             qty = spec.get("qty", 1) * (2 if spec.get("mirror") else 1)
-            row = {"part": n, "label": label, "qty": qty, "mirrored_copy": bool(spec.get("mirror")), "filament": fid,
+            row = {"part": n, "label": label, "id": p.get("id", ""), "qty": qty, "mirrored_copy": bool(spec.get("mirror")), "filament": fid,
                    "filament_label": fil.get("label") or fid or "", "material": material, "flexible": F.flexible(fil),
                    "printed_with": p.get("print_with"), "size_mm": size, "volume_cm3": round(vol, 2),
                    "solid_weight_g": round(vol * F.density(fil if fil else {"material": material}), 1), "note": p.get("note", "")}
@@ -130,7 +130,7 @@ def markdown(d, pics):
             notes += ["flexible"] if r["flexible"] else []
             notes += [r["note"]] if r["note"] else []
             fil = f"{r['filament_label']} ({r['material']})" if r["filament_label"] else r["material"]
-            L.append(f"| {pic(r['part'])} | **{r['label']}** `{r['part']}` | {r['qty']} | {fil} | {_size(r['size_mm'])} | "
+            L.append(f"| {pic(r['part'])} | **{r['label']}** `{r['part']}`{' marked ' + r['id'] if r['id'] else ''} | {r['qty']} | {fil} | {_size(r['size_mm'])} | "
                      f"{r['solid_weight_g']:g} g | {'; '.join(notes)} |")
         L.append("")
     if d["filaments"]:
@@ -182,7 +182,7 @@ def page(d, pics):
             notes += ["flexible"] if r["flexible"] else []
             notes += [r["note"]] if r["note"] else []
             fil = f"{r['filament_label']} ({r['material']})" if r["filament_label"] else r["material"]
-            H.append(f"<tr><td>{pic(r['part'])}</td><td><b>{e(r['label'])}</b><br><code>{e(r['part'])}</code></td><td class='q'>{r['qty']} &times;</td>"
+            H.append(f"<tr><td>{pic(r['part'])}</td><td><b>{e(r['label'])}</b><br><code>{e(r['part'])}</code>{' &middot; marked <b>' + e(r['id']) + '</b>' if r['id'] else ''}</td><td class='q'>{r['qty']} &times;</td>"
                      f"<td>{sw(r['filament'])}{e(fil)}</td><td>{e(_size(r['size_mm']))}</td><td>{r['solid_weight_g']:g} g</td><td>{e('; '.join(notes))}</td></tr>")
         H.append("</table>")
     if d["filaments"]:

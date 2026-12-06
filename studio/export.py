@@ -11,7 +11,9 @@ Nothing is re-exported while the model folder is unchanged (content hash), unles
 """
 import hashlib
 import json
+import os
 import re
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -65,7 +67,12 @@ def export(pr, force=False, log=print):
             and (pr.view / "manifest.json").exists():
         return pr.resolved(), []
 
-    tmp = pr.view / "new"                              # a failed export must not take the last good meshes with it
+    # A failed export must not take the last good meshes with it, so parts are built in a folder of their own
+    # and moved in at the end. The folder is per process: the viewer server and a tool may export at the same time.
+    for old in pr.view.glob("new*"):
+        if old.is_dir() and time.time() - old.stat().st_mtime > 600:
+            shutil.rmtree(old, ignore_errors=True)
+    tmp = pr.view / f"new-{os.getpid()}"
     tmp.mkdir(exist_ok=True)
 
     def one(part):
@@ -91,6 +98,7 @@ def export(pr, force=False, log=print):
     hashes = {n: s for n, s, _ in results}
     for n in names:
         (tmp / f"{n}.stl").replace(pr.view / f"{n}.stl")
+    shutil.rmtree(tmp, ignore_errors=True)
     for p in out["parts"]:
         p["mesh"] = f"/view/{p['name']}.stl?v={hashes[p['name']]}"
         fil = out.get("filaments", {}).get(p.get("filament"), {})

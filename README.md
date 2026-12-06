@@ -70,9 +70,10 @@ That shows the example (a box with a hinged lid).
 | **Print plates** | Every piece, quantities included, packed onto as few plates as possible: one folder per print job, grouped by filament, with a drawing |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
 | **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
+| **Part IDs** | A small engraved letter on each part, placed where it can't be seen once assembled, so look-alike parts don't get mixed up |
 | **Parts sheet** | A printable page: what to print (with pictures, quantities, filament), what to buy, filament weights, assembly steps |
 | **Template updates** | A model made from the template months ago can pull in the newer tools and skills with one command. Files you changed are never overwritten; your model is never touched |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `parts-sheet`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `part-ids`, `parts-sheet`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
 | **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, fasteners, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
@@ -161,7 +162,8 @@ is left alone and listed for merging by hand. `model/`, `control/` and your docs
 
 ## Roadmap
 
-Hidden part-ID marks.
+Ideas, not promises: snap fits and living hinges as library parts, threads, a wall-thickness check, 3MF output
+with filaments assigned, and nesting odd shapes when packing plates. Issues and pull requests welcome.
 
 ## License
 

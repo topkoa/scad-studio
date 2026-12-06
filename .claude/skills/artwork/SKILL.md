@@ -81,6 +81,7 @@ module lid_logo() { art_fill(logo_at, "top", 0.6) logo_art(); }
   with `art_cut` at the tangent point (depth varies across it), or letters placed one by one with a
   rotation each. Say which you did.
 - Which face prints flat decides quality: see the pattern card.
+- Small engraved part IDs (`art_id`): the `part-ids` skill.
 
 ## 4. Prove it
 

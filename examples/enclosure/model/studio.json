@@ -5,8 +5,8 @@
   "source": "model/parts.scad",
   "bed": [220, 220, 250],
   "parts": [
-    {"name": "tray", "label": "Tray", "color": "#8fa3b8", "explode": [0, 0, 0]},
-    {"name": "lid", "label": "Lid", "color": "#e0a23a", "parent": "tray", "explode": [0, 0, 30]}
+    {"name": "tray", "label": "Tray", "id": "A", "color": "#8fa3b8", "explode": [0, 0, 0]},
+    {"name": "lid", "label": "Lid", "id": "B", "color": "#e0a23a", "parent": "tray", "explode": [0, 0, 30]}
   ],
   "hardware": "$hardware",
   "access": [

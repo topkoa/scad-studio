@@ -41,6 +41,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.check` | Collisions through each joint's travel + closed / one body / fits the bed + a tool reaches every spot in the manifest's `access` list |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
 | `python -m studio.plates [--mix --slots N]` | Print files packed onto plates, one per print job: `out/print/plates/` with a plan and a drawing |
+| `python -m studio.ids` | Suggest a hidden spot on each part for a small engraved ID (`art_id` in `art.scad`) |
 | `python -m studio.sheet` | Parts sheet in `out/sheet/`: what to print, what to buy, filament weights, assembly steps |
 | `python -m studio.art check art/x.svg --width 30` / `check --text "..." --font "..."` / `fonts [word]` | Check an SVG or text at its final size (dropped elements, too-thin features, missing font) with a picture; list fonts |
 | `python -m studio.sim.run --seconds 5 [--press ID] [--mode M]` | Run the control code without the viewer and print its state |
@@ -48,7 +49,7 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
 
 Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`,
-`check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `parts-sheet`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, fasteners, multi-filament and flexible
+`check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `part-ids`, `parts-sheet`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, fasteners, multi-filament and flexible
 parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
 
 ## Marks from the viewer

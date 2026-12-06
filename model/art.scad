@@ -13,6 +13,7 @@
 //
 //        art_raised(pos, face, height) <2D>;     stands proud of the surface      -> union() it with the part
 //        art_cut(pos, face, depth)     <2D>;     cutter for a pocket or engraving -> difference() it from the part
+//        art_id(pos, face, "B", size = 4);       a small engraved part ID         -> difference() it from the part
 //        art_fill(pos, face, depth)    <2D>;     exactly fills that pocket        -> its own part (an inlay), in the
 //                                                                                    manifest with "print_with"
 //
@@ -70,6 +71,12 @@ module art_raised(pos, face = "top", height = 0.6, spin = 0) {
 
 module art_cut(pos, face = "top", depth = 0.6, spin = 0) {
     art_place(pos, face, spin) translate([0, 0, -depth]) linear_extrude(depth + 1) children();
+}
+
+// A small engraved ID (a letter or a short code) that tells loose parts apart: a cutter, like art_cut.
+// `python -m studio.ids` suggests a hidden spot and a size for every part.
+module art_id(pos, face = "bottom", t = "A", size = 4, depth = 0.4, spin = 0) {
+    art_cut(pos, face, depth, spin) art_text2d(t, size = size);
 }
 
 module art_fill(pos, face = "top", depth = 0.6, spin = 0) {

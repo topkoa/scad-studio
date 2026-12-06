@@ -46,6 +46,7 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `explode` | Offset in mm at 100% pull-apart, in the part's rest frame |
 | `joint` | How it moves relative to its parent: `revolute` (needs `origin`, `axis`) or `prismatic` (`axis`) |
 | `kind` | `"bought"`: shown and collision-checked, never printed |
+| `id` | The ID engraved on the part (`part-ids` skill), shown in the parts sheet |
 | `item`, `qty`, `note` | For the parts sheet. `item`: what a bought part is called in a shop (same text = counted together); `qty`: pieces one bought part draws; `note`: printed in the part's row |
 | `filament` | Id from `filaments`: what this part is printed in. Sets its colour in the viewer when `color` is absent |
 | `print_with` | Name of another part this one is printed fused into, as one multi-filament object |
