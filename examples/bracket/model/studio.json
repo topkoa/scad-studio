@@ -1,0 +1,10 @@
+{
+  "name": "bracket",
+  "description": "Example of a static model: one part, nothing moves.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "bracket", "label": "Bracket", "color": "#c9ced6"}
+  ]
+}

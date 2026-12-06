@@ -1,0 +1,7 @@
+out/
+renders/
+__pycache__/
+*.pyc
+studio.local.json
+.env
+.playwright-mcp/

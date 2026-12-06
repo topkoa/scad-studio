@@ -1,0 +1,120 @@
+"""A project folder (model/, out/, optional control/) and its manifest, model/studio.json.
+
+The manifest is the one place that lists parts, colours, joints, explode vectors, actuators and inputs. The
+exporter, viewer, checks, print prep and simulator all read it. See docs/MANIFEST.md.
+"""
+import argparse
+import json
+import re
+from pathlib import Path
+
+STUDIO_ROOT = Path(__file__).resolve().parent.parent
+NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+class ManifestError(ValueError):
+    pass
+
+
+class Project:
+    def __init__(self, path="."):
+        self.root = Path(path).resolve()
+        self.model = self.root / "model"
+        self.out = self.root / "out"
+        self.view = self.out / "view"
+        self.feedback = self.out / "feedback"
+        self.manifest_path = self.model / "studio.json"
+
+    def manifest(self):
+        if not self.manifest_path.exists():
+            raise ManifestError(f"no manifest: {self.manifest_path}")
+        try:
+            m = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        except ValueError as e:
+            raise ManifestError(f"model/studio.json is not valid JSON: {e}") from None
+        validate(m)
+        return m
+
+    def resolved(self):
+        """The exported manifest (out/view/manifest.json): "$name" values filled in from OpenSCAD."""
+        p = self.view / "manifest.json"
+        if not p.exists():
+            raise ManifestError("nothing exported yet: run python -m studio.export")
+        return json.loads(p.read_text(encoding="utf-8"))
+
+    def source(self, m, part=None):
+        return self.root / ((part or {}).get("source") or m.get("source", "model/parts.scad"))
+
+
+def _need(cond, msg):
+    if not cond:
+        raise ManifestError("model/studio.json: " + msg)
+
+
+def _vec(v, what):
+    ok = isinstance(v, str) and v.startswith("$") or (
+        isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v))
+    _need(ok, f'{what} must be [x, y, z] or a "$scad_value" reference, not {v!r}')
+
+
+def validate(m):
+    _need(isinstance(m, dict), "must be an object")
+    parts = m.get("parts")
+    _need(isinstance(parts, list) and parts, '"parts" must be a non-empty list')
+    names = [p.get("name") for p in parts]
+    for n in names:
+        _need(isinstance(n, str) and NAME.match(n), f"part name {n!r} must be lower_snake_case")
+    _need(len(set(names)) == len(names), "part names must be unique")
+    joints = m.get("joints", {})
+    _need(isinstance(joints, dict), '"joints" must be an object')
+    for jid, j in joints.items():
+        _need(NAME.match(jid), f"joint id {jid!r} must be lower_snake_case (it is also an OpenSCAD variable)")
+        _need(isinstance(j, dict) and isinstance(j.get("min"), (int, float)) and isinstance(j.get("max"), (int, float))
+              and j["min"] <= j["max"], f"joint {jid}: needs numeric min <= max")
+        _need(j["min"] <= j.get("rest", j["min"]) <= j["max"], f"joint {jid}: rest must lie within min..max")
+    for p in parts:
+        n = p["name"]
+        if "parent" in p:
+            _need(p["parent"] in names and p["parent"] != n, f"part {n}: unknown parent {p['parent']!r}")
+        if "explode" in p:
+            _vec(p["explode"], f"part {n}: explode")
+        j = p.get("joint")
+        if j is not None:
+            _need(isinstance(j, dict) and j.get("id") in joints, f"part {n}: joint id {j.get('id') if isinstance(j, dict) else j!r} is not in \"joints\"")
+            _need(j.get("type") in ("revolute", "prismatic"), f"part {n}: joint type must be revolute or prismatic")
+            _vec(j.get("axis"), f"part {n}: joint axis")
+            if j["type"] == "revolute":
+                _vec(j.get("origin"), f"part {n}: joint origin")
+    for p in parts:                                   # no loops in the parent chain
+        seen, q = set(), p
+        while "parent" in q:
+            _need(q["name"] not in seen, f"part {p['name']}: parent chain loops")
+            seen.add(q["name"])
+            q = parts[names.index(q["parent"])]
+    for c in m.get("coupled", []):
+        _need(c.get("joint") in joints and c.get("from") in joints, f"coupled: unknown joint in {c!r}")
+    for a in m.get("actuators", []):
+        _need(NAME.match(str(a.get("id"))), f"actuator id {a.get('id')!r} must be lower_snake_case")
+        r = a.get("range")
+        _need(isinstance(r, list) and len(r) == 2 and r[0] < r[1], f"actuator {a['id']}: needs range [min, max]")
+        if "drives" in a:
+            _need(a["drives"] in joints, f"actuator {a['id']}: drives unknown joint {a['drives']!r}")
+    for i in m.get("inputs", []):
+        _need(NAME.match(str(i.get("id"))), f"input id {i.get('id')!r} must be lower_snake_case")
+        _need(i.get("type") in ("button", "toggle", "range"), f"input {i['id']}: type must be button, toggle or range")
+    for i in m.get("indicators", []):
+        _need(NAME.match(str(i.get("id"))), f"indicator id {i.get('id')!r} must be lower_snake_case")
+        _need(i.get("part") in names, f"indicator {i['id']}: unknown part {i.get('part')!r}")
+    for s in m.get("steps", []):
+        for n in s.get("parts", []):
+            _need(n in names, f"step {s.get('title')!r}: unknown part {n!r}")
+    if m.get("control"):
+        _need(isinstance(m["control"].get("module"), str), 'control: needs "module" (e.g. "control.main")')
+    return m
+
+
+def args(description, **extra):
+    """An ArgumentParser every tool shares: --project picks the project folder (default: current folder)."""
+    ap = argparse.ArgumentParser(description=description, **extra)
+    ap.add_argument("--project", default=".", help="project folder holding model/ (default: current folder)")
+    return ap

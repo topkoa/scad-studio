@@ -1,0 +1,72 @@
+// Hinged box: the example model. One module per part, a `part` selector at the top, a dispatch at the bottom.
+// Open this file in OpenSCAD to see the whole assembly; the tools export one part at a time with -D part="name".
+include <spec.scad>
+
+part = "assembly";      // assembly | base | lid | pin
+lid_open = 0;           // joint (degrees): poses the assembly preview, same name as the joint id in studio.json
+
+$fa = 4;
+$fs = 0.3;
+
+// Values the manifest refers to as "$name" (model/studio.json). Printed on every run; read by studio.export.
+studio_values = [["hinge_pos", hinge_pos]];
+for (v = studio_values) echo(str("STUDIO ", v[0], "=", v[1]));
+
+module at_hinge() { translate(hinge_pos) rotate([0, 90, 0]) children(); }     // children drawn along the hinge axis
+
+module knuckle(w, hole) {
+    at_hinge() difference() {
+        cylinder(d = hinge_d, h = w, center = true);
+        cylinder(d = hole, h = w + 1, center = true);
+    }
+}
+
+module base() {
+    side_x = knuckle_w + knuckle_gap;                       // centre of each outer knuckle
+    difference() {
+        union() {
+            translate([-box.x / 2, -box.y / 2, 0]) cube(box);
+            for (s = [-1, 1]) hull() {                      // outer knuckles, each on a gusset that prints without support
+                translate([s * side_x, 0, 0]) at_hinge() cylinder(d = hinge_d, h = knuckle_w, center = true);
+                translate([s * side_x - knuckle_w / 2, box.y / 2 - 0.01, hinge_pos.z - hinge_d / 2 - 8]) cube([knuckle_w, 0.01, 8]);
+            }
+        }
+        translate([-box.x / 2 + wall, -box.y / 2 + wall, floor_t]) cube([box.x - 2 * wall, box.y - 2 * wall, box.z]);
+        at_hinge() cylinder(d = pin_d + pin_fit, h = box.x, center = true);
+    }
+}
+
+module lid() {
+    difference() {
+        union() {
+            translate([-box.x / 2, -box.y / 2, box.z]) cube([box.x, box.y, lid_t]);
+            translate([-tab.x / 2, -box.y / 2 - tab.y, box.z]) cube([tab.x, tab.y + 1, lid_t]);          // thumb tab
+            hull() {                                                                                       // centre knuckle and its arm
+                at_hinge() cylinder(d = hinge_d, h = knuckle_w - knuckle_gap, center = true);
+                // the arm starts at the lid's back face: started any further forward, its sloping underside dips into the back wall
+                translate([-(knuckle_w - knuckle_gap) / 2, box.y / 2 - 0.01, box.z]) cube([knuckle_w - knuckle_gap, 0.01, lid_t]);
+            }
+        }
+        at_hinge() cylinder(d = pin_d + pin_free, h = box.x, center = true);
+    }
+}
+
+module pin() {
+    len = 3 * knuckle_w + 2 * knuckle_gap;
+    at_hinge() {
+        cylinder(d = pin_d, h = len, center = true);
+        translate([0, 0, len / 2]) cylinder(d = pin_d + 2, h = 1.2);                                       // head
+    }
+}
+
+module lid_pose() { translate(hinge_pos) rotate([-lid_open, 0, 0]) translate(-hinge_pos) children(); }
+
+if (part == "base") base();
+else if (part == "lid") lid();
+else if (part == "pin") pin();
+else if (part == "assembly") {
+    color("#d8b26e") base();
+    color("#6ea8d8") lid_pose() lid();
+    color("#9a9ea6") pin();
+}
+else assert(false, str("unknown part: ", part));

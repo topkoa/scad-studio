@@ -1,0 +1,66 @@
+"""Marks the user sent from the viewer that have not been dealt with yet.
+
+    python -m studio.pending_marks                 # list them (prints nothing when there are none)
+    python -m studio.pending_marks --done all      # after acting on them: move to out/feedback/done/
+    python -m studio.pending_marks --done out/feedback/marks-20260101-120000.json
+
+Runs as a Claude Code hook on every user message (.claude/settings.json), so Claude is told about new marks
+without the user having to mention them. It must never fail or be slow: standard library only, errors swallowed.
+"""
+import json
+import sys
+from pathlib import Path
+
+
+def pending(root):
+    fb = Path(root) / "out" / "feedback"
+    return sorted(fb.glob("marks-*.json")) if fb.exists() else []
+
+
+def summary(f, root):
+    d = json.loads(f.read_text(encoding="utf-8"))
+    rel = f.relative_to(root).as_posix()
+    lines = [f"- {rel} (sent {d.get('received', '?')}" + (f", picture {d['picture']}" if d.get("picture") else "") + ")"]
+    for p in d.get("pins", []):
+        note = (p.get("note") or "").strip() or "(no note)"
+        if p.get("kind") == "area":
+            where = "area over " + ", ".join(q.get("name", "?") for q in p.get("parts", []))
+        else:
+            where = f"{p.get('part', '?')} at {p.get('model_mm')} mm"
+        lines.append(f'    {p.get("n")}. {where}: "{note}"')
+    return lines
+
+
+def main(argv):
+    root = Path.cwd()
+    if "--project" in argv:
+        root = Path(argv[argv.index("--project") + 1]).resolve()
+    if "--done" in argv:
+        which = argv[argv.index("--done") + 1:] or ["all"]
+        files = pending(root) if which == ["all"] else [(root / w).resolve() for w in which if not w.startswith("--")]
+        done = root / "out" / "feedback" / "done"
+        done.mkdir(parents=True, exist_ok=True)
+        for f in files:
+            for g in (f, f.with_suffix(".png")):
+                if g.exists():
+                    g.replace(done / g.name)
+        print(f"archived {len(files)} mark file(s) to out/feedback/done/")
+        return 0
+    files = pending(root)
+    if not files:
+        return 0
+    print(f"[scad-studio] The user sent {len(files)} set(s) of marks from the 3D viewer that have not been handled yet. "
+          "Unless their message is about something else entirely, handle them now with the `marks` skill "
+          "(read the JSON and the picture; coordinates are OpenSCAD model coordinates in mm):")
+    for f in files[:8]:
+        print("\n".join(summary(f, root)))
+    if len(files) > 8:
+        print(f"- and {len(files) - 8} more in out/feedback/")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception:
+        sys.exit(0)

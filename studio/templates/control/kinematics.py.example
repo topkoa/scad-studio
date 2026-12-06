@@ -1,0 +1,24 @@
+"""Optional: rename to kinematics.py when a straight-line map can't describe how an actuator moves the model
+(a servo horn pushing a rod, a four-bar linkage, a cam).
+
+The rig calls joints(actuators, joints) every time it needs the pose:
+
+    actuators   {"id": value}  where each actuator actually is now
+    joints      {"id": value}  joint values so far (rest values, plus any actuator with "drives" + a linear map)
+    return      {"id": value}  the joints this function works out (others are left as they are)
+
+Take lengths and pivot positions from the model, not from numbers typed here: print them in the .scad file's
+studio_values list, then read out/view/manifest.json's "values", so the maths and the CAD can't drift apart.
+studio.check poses the model through this function too, so a wrong formula shows up as a collision.
+
+See docs/patterns/servo-linkage.md.
+"""
+import math
+
+
+def joints(actuators, joints):
+    # Example: a horn of radius r on servo "lift_servo" pushes a rod attached at distance R from a flap's hinge.
+    # Small-angle version: flap angle = servo angle * r / R.
+    r, R = 12.0, 30.0
+    servo = actuators["lift_servo"] - 90          # degrees from the horn's mid position
+    return {"flap": math.degrees(math.asin(max(-1, min(1, r * math.sin(math.radians(servo)) / R))))}

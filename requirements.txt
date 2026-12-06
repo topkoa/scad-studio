@@ -1,0 +1,5 @@
+# Core (export, viewer, simulation) needs only the Python standard library and OpenSCAD.
+# These are for `studio.check` and `studio.print_prep`:
+numpy
+trimesh
+manifold3d

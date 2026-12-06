@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m studio.doctor:*)",
+      "Bash(python -m studio.export:*)",
+      "Bash(python -m studio.server:*)",
+      "Bash(python -m studio.render:*)",
+      "Bash(python -m studio.check:*)",
+      "Bash(python -m studio.print_prep:*)",
+      "Bash(python -m studio.pending_marks:*)",
+      "Bash(python -m studio.sim.run:*)"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -m studio.pending_marks"
+          }
+        ]
+      }
+    ]
+  }
+}

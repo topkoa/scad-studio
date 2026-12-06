@@ -1,0 +1,29 @@
+{
+  "name": "waver",
+  "description": "Example of a model with control software: a servo swings an arm, a button makes it wave.",
+  "units": "mm",
+  "source": "model/parts.scad",
+  "bed": [220, 220, 250],
+  "parts": [
+    {"name": "base", "label": "Base", "color": "#5b6470", "explode": [0, 0, 0]},
+    {"name": "arm", "label": "Arm", "color": "#e0a23a", "parent": "base", "explode": [0, -25, 0],
+     "joint": {"id": "arm_angle", "type": "revolute", "origin": "$shaft_pos", "axis": [0, 1, 0]}},
+    {"name": "lens", "label": "Light", "color": "#dfe6ee", "parent": "base", "explode": [0, -12, 0], "kind": "bought"}
+  ],
+  "joints": {
+    "arm_angle": {"label": "Arm", "min": -80, "max": 80, "rest": 0, "unit": "deg"}
+  },
+  "actuators": [
+    {"id": "arm_servo", "label": "Arm servo", "type": "servo", "range": [0, 180], "rest": 90, "speed": 360,
+     "drives": "arm_angle", "map": {"linear": [[0, -80], [180, 80]]},
+     "hw": {"channel": 0, "pulse_us": [500, 2500]}}
+  ],
+  "inputs": [
+    {"id": "wave", "type": "button", "label": "Wave!"},
+    {"id": "energy", "type": "range", "label": "Energy", "min": 0.2, "max": 2, "value": 1}
+  ],
+  "indicators": [
+    {"id": "light", "part": "lens", "type": "rgb", "hw": {"pin": 18}}
+  ],
+  "control": {"module": "control.main", "hz": 50, "modes": ["idle", "wave"]}
+}

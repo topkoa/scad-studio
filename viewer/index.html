@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scad-studio viewer</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #16181c; color: #d8dbe0; font: 13px/1.4 system-ui, sans-serif; }
+  #app { display: flex; height: 100%; }
+  #view { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+  #view canvas { display: block; }
+  #panel { width: 330px; overflow-y: auto; padding: 10px 12px 30px; background: #1c1f24; border-left: 1px solid #2c3036; box-sizing: border-box; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #8b93a0; margin: 16px 0 6px; border-top: 1px solid #2c3036; padding-top: 10px; }
+  .note { color: #8b93a0; font-size: 12px; margin: 4px 0; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+  .row label { flex: 0 0 auto; }
+  button, select { background: #2a2e34; color: #d8dbe0; border: 1px solid #3a3f47; border-radius: 5px; padding: 4px 9px; font: inherit; cursor: pointer; }
+  button:hover { background: #333840; }
+  button.on { background: #2f6fde; border-color: #2f6fde; color: #fff; }
+  input[type=range] { flex: 1; min-width: 60px; accent-color: #2f6fde; }
+  .val { flex: 0 0 52px; text-align: right; font-variant-numeric: tabular-nums; color: #aeb5c0; }
+  .name { flex: 0 0 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #banner { display: none; position: absolute; left: 10px; right: 10px; top: 10px; z-index: 5; background: #5a1d1d; border: 1px solid #a33; border-radius: 6px;
+            padding: 8px 10px; white-space: pre-wrap; font: 12px/1.35 ui-monospace, Consolas, monospace; max-height: 45%; overflow: auto; }
+  #status { position: absolute; left: 10px; bottom: 8px; color: #8b93a0; font-size: 12px; pointer-events: none; }
+  .part { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+  .part .sw { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; }
+  .part .pn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .part button { padding: 0 6px; font-size: 11px; }
+  .group { color: #8b93a0; font-size: 11px; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+  .bar { position: relative; flex: 1; height: 8px; background: #2a2e34; border-radius: 4px; overflow: hidden; }
+  .bar i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #4ea1ff; }
+  .bar i.t { background: #8b93a0; width: 1px; }
+  .clamped .bar i { background: #ff5a5a; } .clamped .val { color: #ff7a7a; }
+  #log { font: 11px/1.35 ui-monospace, Consolas, monospace; color: #8b93a0; white-space: pre-wrap; max-height: 110px; overflow: auto; margin: 6px 0 0; }
+  #steps li { cursor: pointer; padding: 3px 6px; border-radius: 5px; margin: 2px 0; }
+  #steps li.on { background: #3a2a14; color: #ffb066; }
+  #steps { padding-left: 22px; margin: 4px 0; }
+  #step_text { min-height: 2.6em; }
+  .hide { display: none !important; }
+  @media (max-width: 760px) { #app { flex-direction: column; } #panel { width: auto; height: 46%; border-left: 0; border-top: 1px solid #2c3036; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view"><div id="banner"></div><div id="status">loading...</div></div>
+  <aside id="panel">
+    <h1 id="title">scad-studio</h1>
+    <div class="note" id="desc"></div>
+    <div class="row"><button data-cam="iso">Iso</button><button data-cam="front">Front</button><button data-cam="right">Right</button><button data-cam="top">Top</button><button id="fit">Fit</button></div>
+
+    <div id="sec_control" class="hide">
+      <h2>Control software (simulated)</h2>
+      <div class="row" id="modes"></div>
+      <div id="inputs"></div>
+      <div id="actuators"></div>
+      <pre id="log"></pre>
+    </div>
+
+    <div id="sec_motion" class="hide">
+      <h2>Motion</h2>
+      <div id="joints"></div>
+      <div class="row" id="anims"></div>
+    </div>
+
+    <h2>Pull apart</h2>
+    <div class="row"><input type="range" id="explode" min="0" max="1.5" step="0.01" value="0"><span class="val" id="explode_v">0%</span></div>
+    <div id="sec_steps" class="hide">
+      <div class="row"><button id="step_prev">&lsaquo; Back</button><button id="step_next">Next &rsaquo;</button><button id="step_all" class="on">Whole model</button></div>
+      <ol id="steps"></ol>
+      <div class="note" id="step_text"></div>
+    </div>
+
+    <h2>Cut through</h2>
+    <div class="row">
+      <label><input type="checkbox" id="cut_on"> cut</label>
+      <select id="cut_axis"><option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option></select>
+      <label><input type="checkbox" id="cut_flip"> flip</label>
+    </div>
+    <div class="row"><input type="range" id="cut_at" min="0" max="1" step="0.001" value="0.5"><span class="val" id="cut_v"></span></div>
+
+    <h2>Parts</h2>
+    <div id="parts"></div>
+    <div id="marks_anchor"></div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { initMarks } from "/viewer/marks.js";
+
+const $ = id => document.getElementById(id);
+const view = $("view"), statusEl = $("status"), banner = $("banner");
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+const showError = t => { banner.style.display = t ? "block" : "none"; banner.textContent = t || ""; };
+
+// ---------- scene (Z up, front of the model is -Y, like OpenSCAD) ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x16181c);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 20000); camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = 0.12;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x30343c, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.6, -1, 1.4); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-1, 0.8, 0.3); scene.add(fill);
+const model = new THREE.Group(); scene.add(model);
+let grid = null;
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view); resize();
+
+// ---------- state ----------
+let M = null;                      // manifest
+const parts = {};                  // name -> { def, pose, ex, mesh, url, visible, ghost, row }
+const J = {};                      // joint values being shown
+let derive = null;                 // optional model/kinematics.js
+let sim = null;                    // last simulator state (when the model has control software)
+let step = 0;                      // 0 = whole model, else 1-based assembly step
+let anim = null;                   // { def, t0 }
+const bounds = new THREE.Box3();
+const loader = new STLLoader();
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+// ---------- build / rebuild from the manifest (meshes with an unchanged URL are kept, with their pins) ----------
+async function load() {
+  const r = await fetch("/api/manifest", { cache: "no-store" });
+  const m = await r.json();
+  if (!r.ok) { showError(m.error || "no model"); statusEl.textContent = "waiting for a good export"; return; }
+  showError(m.export_error ? "Showing the last good export. The current files fail:\n\n" + m.export_error : "");
+  const first = !M; M = m;
+  document.title = m.name + " - scad-studio"; $("title").textContent = m.name; $("desc").textContent = m.description || "";
+  for (const [id, d] of Object.entries(m.joints || {})) if (!(id in J)) J[id] = d.rest ?? d.min;
+  for (const id of Object.keys(J)) if (!(m.joints || {})[id]) delete J[id];
+  derive = null;
+  if (m.kinematics) try { derive = (await import("/model/kinematics.js?t=" + m.built)).derive; } catch (e) { showError("model/kinematics.js: " + e.message); }
+
+  const names = new Set(m.parts.map(p => p.name));
+  for (const [n, p] of Object.entries(parts)) if (!names.has(n)) { p.pose.removeFromParent(); p.mesh.geometry.dispose(); delete parts[n]; }
+  const jobs = [];
+  for (const def of m.parts) {
+    let p = parts[def.name];
+    if (!p) {
+      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.65, metalness: 0.05, side: THREE.DoubleSide }));
+      const pose = new THREE.Group(), ex = new THREE.Group();
+      pose.matrixAutoUpdate = false; pose.add(ex); ex.add(mesh);
+      p = parts[def.name] = { pose, ex, mesh, url: null, visible: true, ghost: false };
+    }
+    p.def = def; p.mesh.name = def.name;
+    p.mesh.material.color.set(def.color || "#b8bcc4");
+    if (def.metal) { p.mesh.material.metalness = 0.6; p.mesh.material.roughness = 0.35; }
+    if (p.url !== def.mesh) {
+      p.url = def.mesh;
+      jobs.push(loader.loadAsync(def.mesh).then(g => { p.mesh.geometry.dispose(); p.mesh.geometry = g; g.computeBoundingBox(); }));
+    }
+  }
+  for (const p of Object.values(parts)) (p.def.parent ? parts[p.def.parent].pose : model).add(p.pose);
+  statusEl.textContent = jobs.length ? `loading ${jobs.length} mesh(es)...` : statusEl.textContent;
+  await Promise.all(jobs);
+  bounds.makeEmpty();
+  for (const p of Object.values(parts)) if (p.mesh.geometry.boundingBox) bounds.union(p.mesh.geometry.boundingBox);
+  buildPanel(); placeGrid(); updateCut();
+  if (first) setCamera("iso");
+  statusEl.textContent = `${m.parts.length} part(s) - built ${new Date(m.built * 1000).toLocaleTimeString()}`;
+  window.__view.ready = true;
+}
+
+function placeGrid() {
+  grid?.removeFromParent();
+  const size = Math.max(100, Math.ceil(bounds.getSize(new THREE.Vector3()).length() * 1.5 / 50) * 50);
+  grid = new THREE.GridHelper(size, size / 10, 0x3a3f47, 0x26292f);
+  grid.rotation.x = Math.PI / 2; grid.position.set(0, 0, bounds.min.z - 0.05); grid.raycast = () => {};
+  scene.add(grid);
+}
+
+const CAM = { iso: [0.75, -1, 0.6], front: [0, -1, 0.0001], right: [1, 0, 0.0001], top: [0, -0.0001, 1] };
+function setCamera(name) {
+  const c = bounds.getCenter(new THREE.Vector3()), r = Math.max(20, bounds.getSize(new THREE.Vector3()).length() / 2);
+  const d = new THREE.Vector3(...CAM[name]).normalize().multiplyScalar(r / Math.sin(camera.fov * Math.PI / 360) * 1.5);
+  camera.position.copy(c).add(d); controls.target.copy(c); controls.update();
+}
+for (const b of document.querySelectorAll("[data-cam]")) b.onclick = () => setCamera(b.dataset.cam);
+$("fit").onclick = () => { const d = camera.position.clone().sub(controls.target).normalize(); CAM._ = d.toArray(); setCamera("_"); };
+
+// ---------- panel ----------
+const jointUI = {};
+function buildPanel() {
+  const hasSim = !!M.control, joints = Object.entries(M.joints || {});
+  $("sec_control").classList.toggle("hide", !hasSim);
+  $("sec_motion").classList.toggle("hide", hasSim || !joints.length);
+  // joints (models without control software: sliders drive the pose directly)
+  const coupled = new Set((M.coupled || []).map(c => c.joint));
+  $("joints").replaceChildren();
+  for (const [id, d] of joints) {
+    if (coupled.has(id) || d.driven) continue;
+    const s = el("input", { type: "range", min: d.min, max: d.max, step: (d.max - d.min) / 400, value: J[id] });
+    const v = el("span", { className: "val" });
+    s.oninput = () => { J[id] = +s.value; stopAnim(); };
+    jointUI[id] = { s, v, unit: d.unit === "deg" ? "°" : d.unit ? " " + d.unit : "" };
+    $("joints").append(el("div", { className: "row" }, el("span", { className: "name", textContent: d.label || id, title: id }), s, v));
+  }
+  $("anims").replaceChildren(...(M.animations || []).map(a => {
+    const b = el("button", { textContent: "▶ " + a.name });
+    b.onclick = () => { if (anim && anim.def === a) stopAnim(); else { stopAnim(); anim = { def: a, t0: performance.now(), b }; b.classList.add("on"); } };
+    return b;
+  }));
+  // assembly steps
+  const steps = M.steps || [];
+  $("sec_steps").classList.toggle("hide", !steps.length);
+  if (step > steps.length) step = 0;
+  $("steps").replaceChildren(...steps.map((s, i) => { const li = el("li", { textContent: s.title }); li.onclick = () => setStep(i + 1); return li; }));
+  setStep(step);
+  // parts, by group
+  const box = $("parts"); box.replaceChildren();
+  const groups = {};
+  for (const def of M.parts) (groups[def.group || ""] ??= []).push(def);
+  for (const [g, defs] of Object.entries(groups)) {
+    if (g) {
+      const all = el("input", { type: "checkbox", checked: defs.some(d => parts[d.name].visible) });
+      all.onchange = () => { for (const d of defs) parts[d.name].visible = all.checked; buildPanel(); };
+      box.append(el("label", { className: "group" }, all, g));
+    }
+    for (const def of defs) {
+      const p = parts[def.name];
+      const cb = el("input", { type: "checkbox", checked: p.visible }); cb.onchange = () => { p.visible = cb.checked; };
+      const gh = el("button", { textContent: "see-through", className: p.ghost ? "on" : "", title: "Make this part see-through (clicks pass through it)" });
+      gh.onclick = () => { p.ghost = !p.ghost; gh.classList.toggle("on", p.ghost); };
+      const sw = el("span", { className: "sw" }); sw.style.background = def.color || "#b8bcc4";
+      box.append(el("div", { className: "part" }, cb, sw, el("span", { className: "pn", textContent: def.label || def.name, title: def.name }), gh));
+    }
+  }
+  if (hasSim) buildControl();
+}
+
+function setStep(n) {
+  const steps = M.steps || [];
+  step = Math.max(0, Math.min(steps.length, n));
+  [...$("steps").children].forEach((li, i) => li.classList.toggle("on", i + 1 === step));
+  $("step_all").classList.toggle("on", step === 0);
+  $("step_text").textContent = step ? steps[step - 1].text || "" : "";
+  if (step && +$("explode").value === 0) { $("explode").value = 1; }
+}
+$("step_prev").onclick = () => setStep(step - 1);
+$("step_next").onclick = () => setStep(step + 1);
+$("step_all").onclick = () => setStep(0);
+function stopAnim() { if (anim) { anim.b.classList.remove("on"); anim = null; } }
+
+// ---------- control software panel (the simulator runs in the server; this shows and pokes it) ----------
+const actUI = {};
+function buildControl() {
+  $("inputs").replaceChildren(...(M.inputs || []).map(i => {
+    const name = el("span", { className: "name", textContent: i.label || i.id, title: i.id });
+    if (i.type === "button") {
+      const b = el("button", { textContent: i.label || i.id });
+      const set = v => { b.classList.toggle("on", !!v); post("/api/input", { id: i.id, value: v }); };
+      b.onpointerdown = () => set(1); b.onpointerup = b.onpointerleave = () => { if (b.classList.contains("on")) set(0); };
+      return el("div", { className: "row" }, b);
+    }
+    if (i.type === "toggle") {
+      const c = el("input", { type: "checkbox", checked: !!i.value }); c.onchange = () => post("/api/input", { id: i.id, value: c.checked ? 1 : 0 });
+      return el("label", { className: "row" }, c, i.label || i.id);
+    }
+    const s = el("input", { type: "range", min: i.min ?? 0, max: i.max ?? 1, step: i.step ?? ((i.max ?? 1) - (i.min ?? 0)) / 200, value: i.value ?? i.min ?? 0 });
+    const v = el("span", { className: "val", textContent: s.value });
+    s.oninput = () => { v.textContent = (+s.value).toFixed(1); post("/api/input", { id: i.id, value: +s.value }); };
+    return el("div", { className: "row" }, name, s, v);
+  }));
+  $("actuators").replaceChildren();
+  for (const a of M.actuators || []) {
+    const bar = el("div", { className: "bar" }, el("i", { className: "t" }), el("i"));
+    const v = el("span", { className: "val" });
+    const s = el("input", { type: "range", min: a.range[0], max: a.range[1], step: (a.range[1] - a.range[0]) / 400, className: "hide" });
+    s.oninput = () => post("/api/actuator", { [a.id]: +s.value });
+    const row = el("div", { className: "row" }, el("span", { className: "name", textContent: a.label || a.id, title: `${a.id}: ${a.type || "actuator"} ${a.range[0]}..${a.range[1]}` }), bar, s, v);
+    actUI[a.id] = { row, bar, s, v, a };
+    $("actuators").append(row);
+  }
+}
+function applySim(s) {
+  sim = s;
+  if (!M || !M.control) return;
+  if ($("modes").dataset.sig !== s.modes.join()) {
+    $("modes").dataset.sig = s.modes.join();
+    $("modes").replaceChildren(...s.modes.map(m => { const b = el("button", { textContent: m }); b.dataset.mode = m; b.onclick = () => post("/api/mode", { mode: m }); return b; }));
+  }
+  for (const b of $("modes").children) b.classList.toggle("on", b.dataset.mode === s.mode);
+  const manual = s.mode === "manual";
+  for (const [id, u] of Object.entries(actUI)) {
+    const st = s.actuators[id]; if (!st) continue;
+    const [lo, hi] = u.a.range, pc = x => Math.max(0, Math.min(100, (x - lo) / (hi - lo) * 100)) + "%";
+    u.bar.children[0].style.left = pc(st.target); u.bar.children[1].style.left = pc(st.value);
+    u.v.textContent = st.value.toFixed(1); u.row.classList.toggle("clamped", st.clamped);
+    u.bar.classList.toggle("hide", manual); u.s.classList.toggle("hide", !manual);
+    if (manual && document.activeElement !== u.s) u.s.value = st.target;
+  }
+  Object.assign(J, s.joints);
+  $("log").textContent = (s.error ? s.error + "\n" : "") + s.log.join("\n");
+  for (const i of M.indicators || []) {
+    const p = parts[i.part], c = s.indicators[i.id]; if (!p || !c) continue;
+    p.mesh.material.emissive.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+  }
+}
+
+// ---------- cut plane ----------
+function updateCut() {
+  const on = $("cut_on").checked, ax = $("cut_axis").value, flip = $("cut_flip").checked;
+  const lo = bounds.min[ax] - 1, hi = bounds.max[ax] + 1, at = lo + (hi - lo) * +$("cut_at").value;
+  cutPlane.normal.set(ax === "x" ? 1 : 0, ax === "y" ? 1 : 0, ax === "z" ? 1 : 0).multiplyScalar(flip ? -1 : 1);
+  cutPlane.constant = flip ? at : -at;
+  renderer.clippingPlanes = on ? [cutPlane] : [];
+  $("cut_v").textContent = on ? at.toFixed(1) : "";
+  return on ? { axis: ax, at_mm: +at.toFixed(1), keeps: `${flip ? "below" : "above"} ${at.toFixed(1)} mm along ${ax}` } : null;
+}
+for (const id of ["cut_on", "cut_axis", "cut_flip", "cut_at"]) $(id).oninput = updateCut;
+
+// ---------- per frame: joints -> matrices, explode, visibility ----------
+const T = new THREE.Matrix4(), R = new THREE.Matrix4(), axis = new THREE.Vector3(), HOT = new THREE.Color("#ff7a1a"), BLACK = new THREE.Color(0);
+function jointValues() {
+  if (anim && !sim) {
+    const keys = anim.def.keys, end = keys[keys.length - 1].t;
+    let t = (performance.now() - anim.t0) / 1000;
+    if (t > end) { if (anim.def.loop) t %= end || 1; else { t = end; stopAnim(); } }
+    for (const id of Object.keys(J)) {
+      const ks = keys.filter(k => id in k); if (!ks.length) continue;
+      let a = ks[0], b = ks[ks.length - 1];
+      for (let i = 0; i + 1 < ks.length; i++) if (t >= ks[i].t && t <= ks[i + 1].t) { a = ks[i]; b = ks[i + 1]; break; }
+      const u = b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : (t >= b.t ? 1 : 0), e = u * u * (3 - 2 * u);
+      J[id] = t <= ks[0].t ? ks[0][id] : t >= ks[ks.length - 1].t ? ks[ks.length - 1][id] : a[id] + (b[id] - a[id]) * e;
+    }
+  }
+  if (!sim) {
+    if (derive) try { Object.assign(J, derive({ ...J }, M) || {}); } catch (e) { showError("model/kinematics.js derive(): " + e.message); derive = null; }
+    for (const c of M.coupled || []) J[c.joint] = J[c.from] * (c.ratio ?? 1) + (c.offset ?? 0);
+  }
+  for (const [id, u] of Object.entries(jointUI)) if (id in J) { if (document.activeElement !== u.s) u.s.value = J[id]; u.v.textContent = J[id].toFixed(1) + u.unit; }
+  return J;
+}
+function frame() {
+  requestAnimationFrame(frame);
+  if (M) {
+    const j = jointValues(), k = +$("explode").value, steps = M.steps || [];
+    $("explode_v").textContent = Math.round(k * 100) + "%";
+    const stepOf = {}; steps.forEach((s, i) => { for (const n of s.parts || []) stepOf[n] ??= i + 1; });
+    for (const p of Object.values(parts)) {
+      const jd = p.def.joint, m = p.pose.matrix.identity();
+      if (jd && jd.id in j) {
+        axis.fromArray(jd.axis).normalize();
+        if (jd.type === "revolute") {
+          const o = jd.origin;
+          m.makeTranslation(o[0], o[1], o[2]).multiply(R.makeRotationAxis(axis, j[jd.id] * Math.PI / 180)).multiply(T.makeTranslation(-o[0], -o[1], -o[2]));
+        } else m.makeTranslation(axis.x * j[jd.id], axis.y * j[jd.id], axis.z * j[jd.id]);
+      }
+      const at = stepOf[p.def.name];
+      let f = k, vis = p.visible, hot = false;
+      if (step && at !== undefined) { if (at < step) f = 0; else if (at === step) hot = true; else vis = false; }
+      else if (step) f = 0;
+      const e = p.def.explode || [0, 0, 0];
+      p.ex.position.set(e[0] * f, e[1] * f, e[2] * f);
+      p.pose.visible = true; p.mesh.visible = vis;
+      const mat = p.mesh.material, ghost = p.ghost;
+      if (mat.transparent !== ghost) { mat.transparent = ghost; mat.opacity = ghost ? 0.14 : 1; mat.depthWrite = !ghost; mat.needsUpdate = true; }
+      if (!(M.indicators || []).some(i => i.part === p.def.name)) mat.emissive.copy(hot ? HOT : BLACK), mat.emissiveIntensity = hot ? 0.35 : 1;
+    }
+  }
+  controls.update();
+  marks?.frame();
+  renderer.render(scene, camera);
+}
+
+// ---------- marks for Claude ----------
+const marks = initMarks({
+  THREE, renderer, scene, camera, controls, view, anchor: $("marks_anchor"), page: "viewer",
+  pickables: () => Object.values(parts).filter(p => !p.ghost && p.mesh.visible).map(p => ({ mesh: p.mesh, name: p.def.name, frame: "model" })),
+  context: () => ({
+    model: M?.name, joints: Object.fromEntries(Object.entries(J).map(([k, v]) => [k, +v.toFixed(2)])),
+    pull_apart: +$("explode").value, step: step ? { n: step, title: M.steps[step - 1].title } : null, cut: updateCut(),
+    hidden: Object.values(parts).filter(p => !p.visible).map(p => p.def.name), see_through: Object.values(parts).filter(p => p.ghost).map(p => p.def.name),
+    mode: sim?.mode,
+  }),
+});
+
+// For scripted checks and screenshots (Playwright): window.__view.ready, .setJoint("lid_open", 60), .camera, .controls
+window.__view = { ready: false, camera, controls, parts, joints: J, setCamera,
+                  setJoint: (id, v) => { stopAnim(); J[id] = v; }, setExplode: v => { $("explode").value = v; }, setStep };
+
+// ---------- live updates from the server ----------
+function connect() {
+  const es = new EventSource("/api/events");
+  es.onmessage = e => {
+    const ev = JSON.parse(e.data);
+    if (ev.type === "state") applySim(ev);
+    else if (ev.type === "reload") load();
+    else if (ev.type === "error") showError("The model files fail to export (still showing the last good one):\n\n" + ev.message);
+  };
+  es.onerror = () => { statusEl.textContent = "viewer server not responding"; };
+  es.onopen = () => { if (M) load(); };
+}
+await load();
+connect();
+frame();
+</script>
+</body>
+</html>

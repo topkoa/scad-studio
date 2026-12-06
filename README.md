@@ -1,0 +1,141 @@
+# scad-studio
+
+Design 3D-printable things by talking to [Claude Code](https://claude.com/claude-code). You say what you
+want; Claude writes [OpenSCAD](https://openscad.org); you look at the result in a live 3D viewer, click on
+the spots you want changed, type a note, and Claude changes the model.
+
+This repository is a template. It holds the skills, tools and viewer that make that loop work, plus a small
+example model, so a new idea starts with a sentence instead of a scaffold.
+
+![Pin a spot, type a note, send it to Claude](docs/img/viewer-marks.png)
+
+## Quick start
+
+You need [Claude Code](https://claude.com/claude-code), Python 3.10+, git, and OpenSCAD (the
+**development snapshot** from [openscad.org/downloads](https://openscad.org/downloads.html): it is far faster
+than the old stable release).
+
+**1. Make your own copy** (private by default; your models stay yours):
+
+```
+gh repo create my-model --template topkoa/scad-studio --private --clone
+cd my-model
+```
+
+No GitHub CLI? Press **Use this template** at the top of the GitHub page, then `git clone` your new repository.
+
+**2. Open the folder in Claude Code and say what you want to make:**
+
+> I want a wall mount for my router. It's 180 x 120 x 30 mm and the cables come out the back.
+
+That is the whole setup. Claude checks your machine (and helps install anything missing), asks a few
+questions, writes the model, checks it, and gives you a link to the viewer.
+
+**3. Look, point, repeat.** In the viewer:
+
+- drag to orbit, scroll to zoom; move the sliders to open lids and turn joints
+- **Pull apart** shows an exploded view and assembly steps; **Cut through** slices the model open
+- to ask for a change: press **Pin**, click the spot, type what you want, press **Send to Claude**, then
+  send any message in the chat (even just "go"). Claude gets the exact coordinates and a picture.
+- or just say it in the chat: "make the walls 3 mm", "add a second screw hole"
+
+The viewer updates by itself each time Claude changes the model.
+
+**4. Print it:** ask "make the print files". You get STLs turned the best way up in `out/print/`.
+
+Want to try the viewer before designing anything?
+
+```
+python -m studio.doctor      # is this machine ready?
+python -m studio.server      # then open http://127.0.0.1:8770/
+```
+
+That shows the example (a box with a hinged lid).
+
+## What you get
+
+| | |
+|---|---|
+| **Live 3D viewer** | Orbit, joint sliders, animations, exploded view with assembly steps, cut plane, show / hide / see-through per part. Reloads when the model changes; shows the error and keeps the last good model when it doesn't build |
+| **Marks for Claude** | Pins and boxed areas with notes, saved with a picture. A hook hands them to Claude with your next message. Coordinates are OpenSCAD coordinates, so Claude goes straight to the geometry |
+| **Motion** | Hinges, slides, gears and linkages described in one manifest file; the viewer poses the parts |
+| **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
+| **Design checks** | Real collision tests through every joint's travel, plus closed-mesh, single-body and fits-the-bed checks |
+| **Print prep** | Bed-ready STLs with the best orientation picked, and a report |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, behaviours, inputs, lights, limits, hardware driver, firmware port |
+
+![Exploded view](docs/img/viewer-explode.png)
+
+## Three kinds of model
+
+Not everything moves. The template handles each case without the others getting in the way.
+
+| | Example | What it adds |
+|---|---|---|
+| **Static** | [examples/bracket](examples/bracket) | parts only |
+| **Moving** | [model/](model) (the hinged box) | joints, sliders, animations |
+| **Software-driven** | [examples/waver](examples/waver) | `control/` code, actuators, inputs, lights, a simulator |
+
+```
+python -m studio.server --project examples/waver --port 8771
+```
+
+![Control software running in the viewer](docs/img/viewer-sim.png)
+
+The waver's code ([examples/waver/control](examples/waver/control)) sways an arm, waves when a button is
+pressed and changes its light. The viewer draws what the servo can really do: ask for a faster wave than
+the servo's speed and you see it fall behind, as it would on the bench. On the device the same code runs
+with `python -m studio.sim.run --hw`.
+
+## How it fits together
+
+```
+model/studio.json      the manifest: parts, colours, joints, explode vectors, actuators, inputs
+model/spec.scad        every dimension, named
+model/parts.scad       one module per part, selected with -D part="name"
+control/               control software (only for software-driven models)
+docs/SPEC.md           the design brief        docs/STATUS.md   the design log
+studio/                the tools (Python, standard library; checks and print prep use trimesh + manifold3d)
+viewer/                the viewer page (three.js from a CDN, no build step)
+.claude/               skills, permissions, and the hook that delivers marks
+CLAUDE.md              the working agreement Claude follows
+out/  renders/         generated, git-ignored
+```
+
+Each part is exported at rest as its own STL, in model coordinates. The viewer poses the parts from the
+manifest's joints, which is why a spot you click is always a coordinate Claude can find in the OpenSCAD
+source, whatever pose or exploded state you were looking at.
+
+Tools, if you want to run them yourself (all take `--project DIR`):
+
+| Command | Does |
+|---|---|
+| `python -m studio.doctor` | checks OpenSCAD, Python packages and the manifest |
+| `python -m studio.server` | the viewer, with live reload (`--lan` to open it on a phone) |
+| `python -m studio.render --set lid_open=70` | PNG views in `renders/` |
+| `python -m studio.check` | collisions and printability |
+| `python -m studio.print_prep` | print files in `out/print/` |
+| `python -m studio.sim.run --seconds 5` | run control code without the viewer |
+
+`pip install -r requirements.txt` is needed only for `check` and `print_prep`.
+
+Reference: [docs/MANIFEST.md](docs/MANIFEST.md).
+
+## Notes
+
+- The viewer listens on your own computer only (127.0.0.1) unless you pass `--lan`. It loads three.js from
+  the jsDelivr CDN, so the first load needs an internet connection.
+- Built and tested on Windows with OpenSCAD 2026.10 and Python 3.13. The tools are plain cross-platform
+  Python and look for OpenSCAD in the usual places on macOS and Linux, but those have had less use: if
+  something is off, `python -m studio.doctor` is the place to start, and issues are welcome.
+- If your system's Python command is `python3`, change `python` in `.claude/settings.json` (the marks hook).
+
+## Roadmap
+
+Print plates packed per job, hidden part-ID marks, tool-access checks, a parts sheet, a measuring tool in
+the viewer, and a script to pull template updates into an existing model repository.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
