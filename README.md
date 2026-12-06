@@ -66,11 +66,12 @@ That shows the example (a box with a hinged lid).
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
 | **Design checks** | Real collision tests through every joint's travel, plus closed-mesh, single-body and fits-the-bed checks |
 | **Print prep** | Bed-ready STLs with the best orientation picked, and a report |
+| **Print plates** | Every piece, quantities included, packed onto as few plates as possible: one folder per print job, grouped by filament, with a drawing |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
 | **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
 | **Parts sheet** | A printable page: what to print (with pictures, quantities, filament), what to buy, filament weights, assembly steps |
 | **Template updates** | A model made from the template months ago can pull in the newer tools and skills with one command. Files you changed are never overwritten; your model is never touched |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `filaments`, `artwork`, `parts-sheet`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `plates`, `filaments`, `artwork`, `parts-sheet`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
 | **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
@@ -125,11 +126,12 @@ Tools, if you want to run them yourself (all take `--project DIR`):
 | `python -m studio.render --set lid_open=70` | PNG views in `renders/` |
 | `python -m studio.check` | collisions and printability |
 | `python -m studio.print_prep` | print files in `out/print/` |
+| `python -m studio.plates` | the print files packed onto plates in `out/print/plates/` |
 | `python -m studio.sheet` | parts sheet in `out/sheet/` |
 | `python -m studio.sim.run --seconds 5` | run control code without the viewer |
 | `python -m studio.update` | show what is newer in the template (`--apply` to take it) |
 
-`pip install -r requirements.txt` is needed only for `check`, `print_prep` and `sheet`.
+`pip install -r requirements.txt` is needed only for `check`, `print_prep`, `plates` and `sheet`.
 
 Reference: [docs/MANIFEST.md](docs/MANIFEST.md).
 
@@ -157,7 +159,7 @@ is left alone and listed for merging by hand. `model/`, `control/` and your docs
 
 ## Roadmap
 
-Print plates packed per job, hidden part-ID marks, and tool-access checks.
+Hidden part-ID marks, tool-access checks, and a fasteners library (heat-set inserts, screws, nut traps).
 
 ## License
 

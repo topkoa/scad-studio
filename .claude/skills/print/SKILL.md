@@ -30,6 +30,7 @@ the `filaments` skill: it adds `out/print/filaments.md`, the plan of which file 
 - `"kind": "bought"` or `"print": false` on a part: never printed.
 
 Each file holds only the part: no labels, plates or extras unless the user asks.
+Several pieces per print job, or many copies: the `plates` skill packs these files onto plates.
 
 If the overhang is large in every orientation, that is a design question: chamfer the overhang to 45
 degrees, split the part, or turn a horizontal hole into a teardrop. Propose the change; don't just accept

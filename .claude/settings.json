@@ -10,6 +10,7 @@
       "Bash(python -m studio.pending_marks:*)",
       "Bash(python -m studio.art:*)",
       "Bash(python -m studio.sheet:*)",
+      "Bash(python -m studio.plates:*)",
       "Bash(python -m studio.update)",
       "Bash(python -m studio.sim.run:*)"
     ]
