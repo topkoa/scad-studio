@@ -22,13 +22,15 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 - `model/` — the design. `studio.json` (manifest: parts, colours, joints, explode, actuators), `spec.scad`
   (shared dimensions), `parts.scad` (one module per part + the `part` dispatch), `art.scad` (text and SVG
   on faces) and `art/` (SVG and font files), `fasteners.scad` (holes for screws, heat-set inserts, nuts,
-  magnets), `electrics.scad` (conductive traces, touch pads, terminals, pin headers). Project-owned, except
-  the libraries `art.scad`, `fasteners.scad` and `electrics.scad`, which the template updates.
+  magnets), `electrics.scad` (conductive traces, touch pads, terminals, pin headers), `mounts.scad` (board
+  standoffs, rails, latches, tie anchors), `mesh/` (meshes from elsewhere, with `SOURCES.md`: where each came
+  from and its licence), `printed.json` (what has been printed). Project-owned, except the libraries
+  `art.scad`, `fasteners.scad`, `electrics.scad` and `mounts.scad`, which the template updates.
 - `control/` — control software, only for models driven by code (`logic` skill). Project-owned.
 - `studio/`, `viewer/`, `.claude/`, `docs/patterns/` — the tooling. Template-owned: fix bugs here if you must,
   but don't put project-specific things in them.
-- `examples/` — one tiny complete model per tier (static, moving, software-driven). Read them before
-  inventing a structure.
+- `examples/` — small complete models: one per tier (static, moving, software-driven) and one per library
+  (fasteners, mounts and cables, printed circuits, a fit-test gauge). Read them before inventing a structure.
 - `out/`, `renders/` — generated, git-ignored.
 
 ## Tools (run from the project folder; all take `--project DIR`)
@@ -39,20 +41,33 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.server` | Viewer at http://127.0.0.1:8770/ . Watches `model/` and `control/`, re-exports and reloads by itself. Run it in the background and leave it running |
 | `python -m studio.export [--force]` | One STL per part + resolved manifest into `out/view/` (the server does this itself) |
 | `python -m studio.render [--part P] [--set joint=value] [--views iso,front,...]` | PNGs in `renders/` for you to look at |
-| `python -m studio.check` | Collisions through each joint's travel + closed / one body / fits the bed + a tool reaches every spot in the manifest's `access` list |
+| `python -m studio.check` | Collisions through each joint's travel (where, with a picture in `out/check/`) + closed / one body / fits the bed + a tool reaches every spot in the manifest's `access` list + every `insertion` path is clear |
+| `python -m studio.limits [--beyond N]` | How far each joint really travels before parts touch; the matching actuator range |
+| `python -m studio.space [--box X Y Z] [--near X Y Z]` | Free room inside the model through all its motion; where a box of that size fits, with the OpenSCAD line |
+| `python -m studio.mesh info F` / `prep F --source --license` / `skin PART --mesh NAME` | A mesh from elsewhere: look at it; repair, scale and record it in `model/mesh/`; after carving, find breakthroughs and thin walls |
+| `python -m studio.wiring` | Cables: cut lengths, routes that run through parts, slack across joints; wiring table in `out/wiring/` |
 | `python -m studio.print_prep [part ...]` | Bed-ready STLs + `out/print/report.json` + filament plan `out/print/filaments.md` |
 | `python -m studio.plates [--mix --slots N]` | Print files packed onto plates, one per print job: `out/print/plates/` with a plan and a drawing |
 | `python -m studio.circuits [--measured NET=OHMS ...]` | Printed conductors: resistance of each net, opens, shorts, current in each load; resistivity from coupon readings |
 | `python -m studio.ids` | Suggest a hidden spot on each part for a small engraved ID (`art_id` in `art.scad`) |
-| `python -m studio.sheet` | Parts sheet in `out/sheet/`: what to print, what to buy, filament weights, assembly steps |
+| `python -m studio.sheet [--outlines] [--builds N]` | Parts sheet in `out/sheet/`: what to print, what to buy, filament weights, assembly steps; shopping list `buy.md`; outlines at real size |
+| `python -m studio.guide` | Assembly guide with a picture per step: `out/guide/` |
+| `python -m studio.printed [mark PART ... | unmark PART]` | What is printed, and which parts changed since and need printing again (`model/printed.json`) |
+| `python -m studio.showcase [--joint ID] [--turn] [--explode]` | Animation frames and a GIF in `out/showcase/` |
+| `python -m studio.addon kit` / `check FILE.stl` | A kit for people designing add-ons; check a mesh they send back |
+| `python -m studio.release [--tag T]` | One zip of print files, sheet, guide and wiring in `out/release/`. `--publish` makes a GitHub release: only when the user asks |
 | `python -m studio.art check art/x.svg --width 30` / `check --text "..." --font "..."` / `fonts [word]` | Check an SVG or text at its final size (dropped elements, too-thin features, missing font) with a picture; list fonts |
 | `python -m studio.sim.run --seconds 5 [--press ID] [--mode M]` | Run the control code without the viewer and print its state |
+| `python -m studio.sim.calibrate ACTUATOR [--hw]` / `studio.sim.service` | On the device: jog one actuator to find its real limits / write a start-at-boot service file |
 | `python -m studio.pending_marks [--done all]` | Marks from the viewer not yet handled / archive them |
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
 
-Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`,
-`check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `circuits`, `part-ids`, `parts-sheet`, `update-template`. Manifest reference: `docs/MANIFEST.md`. Recipes for hinges, linkages, fasteners, printed circuits, multi-filament and
-flexible parts, servos, lights, buttons, behaviours, firmware: `docs/patterns/`.
+Skills in `.claude/skills/`: `setup`, `new-model`, `view`, `marks`, `add-part`, `motion`, `limits`, `logic`,
+`bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`,
+`filaments`, `artwork`, `fasteners`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`,
+`parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`. Manifest reference: `docs/MANIFEST.md`.
+Recipes for hinges, linkages, fasteners, electronics bays, imported meshes, printed circuits, multi-filament
+and flexible parts, servos, lights, buttons, behaviours, first power-up, firmware: `docs/patterns/`.
 
 ## Marks from the viewer
 
@@ -101,9 +116,17 @@ straight from the pin to the geometry in the part's module.
 
 - Don't add features nobody asked for to a part. Propose them.
 - `studio.check` must pass before you call a CAD change done. It does not prove wall thickness, holes that
-  stop short, access to fasteners not declared under `access`, or that a captive part can be put in: look at a cut view or a render for those.
+  stop short, access to fasteners not declared under `access`, or that a part can be put in unless its way in
+  is declared under `insertion`: declare those, and look at a cut view or a render for the rest.
+- A part that slides, drops or is pushed in past other parts gets an `insertion` entry; a cable gets a
+  `cables` entry. Reasoning that "it should fit" is not a check.
+- A mesh from elsewhere comes in through `studio.mesh prep` with its source and licence recorded. Never
+  guess a licence, and say when it limits sharing.
+- Typical values in the libraries (insert, connector and board sizes) are starting points: say so, and ask
+  for the real part's measurements before a long print.
 - When a tool fails, report the failure with its output. A check that didn't run is not a check that passed.
 - Judge a background command by its own exit code and output, not by the shell's.
 - Never commit secrets. `.env` and `studio.local.json` are git-ignored; keep them that way.
 - This repository may be private even though the template is public: don't push it anywhere, or make it
-  public, unless asked.
+  public, unless asked. The same goes for `studio.release --publish`: only on the user's request for that
+  version, after telling them which repository it goes to and whether it is public.

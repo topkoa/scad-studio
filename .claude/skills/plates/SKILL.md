@@ -28,6 +28,9 @@ Output in `out/print/plates/`:
 - **Multi-filament printer**: `--mix --slots <how many filaments it holds>`. Fewer plates, more filament
   changes: every layer where two objects on the plate use different filaments costs a change and a purge.
   Say so, and offer the default as the low-waste choice.
+- **Print settings classes** (`"print": {"settings": "strong"}`, `print` skill): objects of different classes
+  go on different plates, because most people set walls and infill per plate. The plan says which settings
+  each plate needs. `--mix-settings` lets them share (the user then sets them per object in the slicer).
 - `--gap`: 6 mm suits most printers. More for tall thin parts, or when the user prints objects one at a time
   ("sequential" printing needs the print head's clearance: ask for the figure, often 30 mm or more).
 - `--margin`: free space at the bed edge. Raise it for a brim, or for a purge tower / wipe area on a

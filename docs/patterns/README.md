@@ -16,6 +16,11 @@ Joining parts:
 - [fasteners.md](fasteners.md) — screws, heat-set threaded inserts, nut traps, magnets: hole sizes, design rules, hardware list, tool access
 - [printed-circuits.md](printed-circuits.md) — conductive filament: traces, touch pads, LEDs, joining wires and plugs, measuring a filament
 
+Things inside:
+
+- [electronics-bay.md](electronics-bay.md) — boards on standoffs, rails and guides, finding room for a component, cable routes and lengths, getting it all in
+- [imported-mesh.md](imported-mesh.md) — building on a downloaded or scanned mesh: units, repair, licence, hollowing without breaking through
+
 Surface and printing:
 
 - [text-and-svg.md](text-and-svg.md) — names, labels, logos and icons: raised, engraved or inlaid; fonts; what SVG import really does
@@ -28,7 +33,8 @@ Control software:
 - [led-indicator.md](led-indicator.md) — lights that show in the viewer and on the device
 - [safety-limits.md](safety-limits.md) — ranges, speeds, and keeping a mechanism from hurting itself
 - [hardware-driver.md](hardware-driver.md) — running the same code on a Raspberry Pi with real servos
+- [first-power-up.md](first-power-up.md) — the checklist before power, calibrating limits on the bench, starting at boot
 - [porting-firmware.md](porting-firmware.md) — when the target is an Arduino or other microcontroller
 
-Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts), `examples/lightpad/` (printed wiring),
+Working examples to copy from: `model/` as shipped (hinge), `examples/bracket/` (static), `examples/enclosure/` (screws into heat-set inserts), `examples/controlbox/` (boards, cables, insertion), `examples/fit-test/` (clearance gauge), `examples/lightpad/` (printed wiring),
 `examples/waver/` (servo, button, light, two behaviours).

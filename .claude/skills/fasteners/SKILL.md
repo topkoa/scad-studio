@@ -72,7 +72,8 @@ For every group of fasteners add an entry to the manifest's `access` list (add t
   `[0, 0, 1]`).
 - `tool_d` / `tool_len`: the straight run needed. Screwdriver or hex key: 6 x 80. Soldering iron for
   inserts: 8 x 60. A nut driver or socket: its outer diameter.
-- `without`: parts not yet fitted when this is done (the lid, when fitting inserts in the tray).
+- `without`: parts not yet fitted when this is done (the lid, when fitting inserts in the tray). Or, when
+  the manifest has assembly `steps`, `"step": 2`: every part first fitted in a later step is left out.
 - `pose`: joint values it is done in (`{"lid_open": 110}`); `part`: the part the spots ride on, when it moves.
 
 `python -m studio.check` fails with "a 6 mm tool is blocked by <part> (N mm out)" when something is in the

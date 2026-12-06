@@ -13,8 +13,8 @@ python -m studio.sim.run --hw          # device: control/drivers_hw.py -> real s
 ```
 
 `studio.sim.run` needs only the Python standard library, so on the device: copy (or clone) the repository,
-install the libraries your driver imports, run it. To start it at boot, a systemd service running that
-command in the project folder.
+install the libraries your driver imports, run it. To start it at boot: `python -m studio.sim.service`
+writes a systemd service file for this folder and prints the commands that install it.
 
 ## The driver
 
@@ -52,7 +52,8 @@ Direct GPIO servo or LED with `gpiozero`: `AngularServo(pin, min_angle=0, max_an
 - **`write` is called 50 times a second per actuator.** Skip the bus write when the value hasn't changed by
   more than a small step.
 - **Calibrate per unit.** Hobby servos differ: adjust `pulse_us` until commanded 0 and 180 match the real
-  ends, or add `"trim"` to `hw` and apply it here.
+  ends, or add `"trim"` to `hw` and apply it here. `python -m studio.sim.calibrate <actuator> --hw` jogs one
+  actuator by hand to find where the mechanism really stops: [first-power-up.md](first-power-up.md).
 - **Direction.** If the real servo turns the other way from the viewer, flip it in the driver
   (`range_max - value`), not in the behaviours or the manifest's map.
 - **Power.** Servos need their own supply (not the board's 5 V pin), with grounds joined.

@@ -41,4 +41,9 @@ and pulled apart (the slider flies them in), later parts are hidden. Parts in no
 
 A browser tool (Playwright MCP) shows what the user will see: `window.__view.setExplode(1)`,
 `window.__view.setStep(n)`, screenshot. Without one, reason from the vectors and ask the user to look.
-`python -m studio.check` does not check the exploded view or whether steps are physically possible.
+`python -m studio.check` does not check the exploded view. Whether a step is physically possible it checks
+only where you declare it: an `insertion` entry for a part that slides or drops in, an `access` entry for a
+fastener, each with `"step": n` so parts of later steps are left out (`check` and `fasteners` skills).
+
+Steps may also carry `"hardware": ["4 x M3 x 8 screw"]` and `"tools": ["2 mm hex key"]`. For a printable
+guide with a picture per step: `python -m studio.guide` (`assembly-guide` skill).

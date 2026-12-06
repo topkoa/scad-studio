@@ -4,7 +4,8 @@ One file that says what the model consists of. The exporter, viewer, checks, pri
 it. Geometry stays in OpenSCAD; this file only names things and says how they relate.
 
 Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.json` (static),
-`examples/waver/model/studio.json` (software-driven).
+`examples/controlbox/model/studio.json` (boards, cables, insertion), `examples/waver/model/studio.json`
+(software-driven).
 
 ## Top level
 
@@ -21,10 +22,15 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `coupled` | `[{"joint", "from", "ratio", "offset"}]`: joint = from x ratio + offset |
 | `kinematics` | `true` to load `model/kinematics.js` (`export function derive(joints, manifest)`) |
 | `animations` | `[{"name", "loop", "keys": [{"t": seconds, "<joint>": value, ...}]}]` |
-| `steps` | Assembly steps: `[{"title", "text", "parts": [names]}]` |
+| `steps` | Assembly steps: `[{"title", "text", "parts": [names], "hardware": ["4 x M3 x 8 screw"], "tools": ["2 mm hex key"]}]`. `hardware` and `tools` are printed in the assembly guide |
 | `filaments` | The spools: `{id: {"label", "material", "color", "slot", ...}}` (below) |
-| `hardware` | Things to buy that are not modelled: `[{"item": "M3 x 8 screw", "qty": 4, "for": "lid to base", "note": ""}]`, or `"$name"` for a list the model prints as `[[item, qty, for, note], ...]`. For the parts sheet |
-| `access` | Spots a tool must reach, checked by `studio.check`: `[{"name", "at": point, points or "$name", "from": [x, y, z] the way the tool comes from, "tool_d": 6, "tool_len": 80, "without": [parts not yet fitted], "pose": {joint: value}, "part": part the spots ride on}]` |
+| `hardware` | Things to buy that are not modelled: `[{"item": "M3 x 8 screw", "qty": 4, "for": "lid to base", "note": ""}]`, or `"$name"` for a list the model prints as `[[item, qty, for, note], ...]`. For the parts sheet. A row may also carry the shopping fields below |
+| `buy`, `currency` | Shopping details by item text, for `out/sheet/buy.md`: `{"M3 heat-set insert": {"supplier", "price" (one pack), "pack" (pieces in a pack), "url", "status": "have" or "ordered"}}`. The same fields can sit on a hardware row or a bought part. `currency` labels the totals |
+| `print_settings` | Named sets of print settings: `{"strong": {"label": "Strong", "walls": 4, "infill": "40 %", "notes": "..."}}`. Keys are free text. A part picks one with `"print": {"settings": "strong"}` |
+| `access` | Spots a tool must reach, checked by `studio.check`: `[{"name", "at": point, points or "$name", "from": [x, y, z] the way the tool comes from, "tool_d": 6, "tool_len": 80, "without": [parts not yet fitted], "step": assembly step it is done in (parts of later steps are left out), "pose": {joint: value}, "part": part the spots ride on}]` |
+| `insertion` | Parts that must be slid or dropped into place, checked by `studio.check`: `[{"name", "parts": [names], "dir": [x, y, z] the way they come OUT, "distance": mm, or "path": [offsets from home, going outward], "every": 1, "start": 0, "without", "step", "pose", "part"}]` |
+| `cables`, `connections` | Real wires, checked by `studio.wiring` (below) |
+| `addon` | What add-on makers get, for `studio.addon`: `{"reference": [parts], "keep_out": [parts], "clear": 0, "envelope": [[x, y, z], [x, y, z]], "points": [{"name", "at", "dir", "fastener", "note"}]}` |
 | `nets`, `loads`, `circuits` | Printed conductors, checked by `studio.circuits` (below) |
 | `allow_overlap` | Pairs of parts meant to interfere: `[["a", "b"]]` |
 | `check` | `{"overlap_mm3": 0.5}` collision threshold |
@@ -51,7 +57,8 @@ Complete examples: `model/studio.json` (moving), `examples/bracket/model/studio.
 | `item`, `qty`, `note` | For the parts sheet. `item`: what a bought part is called in a shop (same text = counted together); `qty`: pieces one bought part draws; `note`: printed in the part's row |
 | `filament` | Id from `filaments`: what this part is printed in. Sets its colour in the viewer when `color` is absent |
 | `print_with` | Name of another part this one is printed fused into, as one multi-filament object |
-| `print` | `false`, or options for `studio.print_prep` |
+| `print` | `false`, or options for `studio.print_prep`: `up`, `qty`, `mirror`, `material`, `settings` (a name from `print_settings`) |
+| `supplier`, `price`, `pack`, `url`, `status` | On a bought part: shopping details (see `buy`) |
 | `source`, `select`, `defines` | Per-part overrides: another `.scad` file, another selector value, extra variables |
 
 ## Filaments
@@ -109,6 +116,25 @@ So a pivot is defined once, in OpenSCAD. All printed values also land in `out/vi
 | `loads[].through` | The path the current takes: `[net, from pad, to pad]` hops |
 | `loads[].supply_v`, `vf`, `series_ohm`, `want_ma` | Supply, voltage the load itself drops (an LED's forward voltage), extra series resistance, acceptable current `[min, max]` |
 | `circuits.clearance_mm` | Least plain plastic between two nets (default 0.8) |
+
+## Cables
+
+```json
+"cables": [{"name": "lid light", "d": 2, "from": "controller", "to": "LED",
+            "path": [[0, 0, 5], [0, 20, 20], {"at": [0, 10, 31], "part": "lid"}],
+            "slack": 15, "extra": 10, "through": ["grommet"], "open_end": false, "wires": 2, "note": ""}],
+"connections": [{"from": "controller GP0", "to": "driver IN1", "cable": "signal lead", "wire": "yellow", "signal": "step"}]
+```
+
+| Field | Meaning |
+|---|---|
+| `cables[].path` | Points along the cable's centre line, or `"$name"` for a list the model prints. A point written `{"at", "part"}` rides on that part, so a cable across a joint is measured at every pose |
+| `cables[].d` | Outside diameter of the cable or bundle, mm: the tube that is tested against the parts |
+| `cables[].slack`, `extra` | Spare length (default 10 % of the route), and the allowance for terminating both ends. Cut length = longest route + both, rounded up to 5 mm |
+| `cables[].through` | Parts the cable is meant to pass through |
+| `cables[].end_clear` | Length at each end left out of the collision test, where it plugs in (default `d`) |
+| `cables[].open_end` | The last point is outside the model: its length beyond is not known |
+| `connections` | Rows of the wiring table: free text, except `cable`, which must name a cable |
 
 ## Control software
 

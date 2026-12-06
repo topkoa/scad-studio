@@ -91,3 +91,7 @@ Verify each behaviour the user described by driving the inputs and reading the s
 Write `control/drivers_hw.py` for the actual board (`docs/patterns/hardware-driver.md`), copy the repository
 to the device and run `python -m studio.sim.run --hw`. It needs only the standard library plus whatever the
 driver imports. Calibration (which pulse width is which angle) belongs in the actuator's `hw` field.
+
+First power-up, finding each actuator's real limits on the bench (`python -m studio.sim.calibrate`) and
+starting at boot (`python -m studio.sim.service`): `bring-up` skill. Safe ranges from the geometry before
+that: `python -m studio.limits` (`limits` skill).

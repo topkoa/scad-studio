@@ -64,18 +64,29 @@ That shows the example (a box with a hinged lid).
 | **Measuring** | Click two spots for the distance between them (snaps to corners). The number follows the joints, so you can read a gap with the lid open. Add "make this 90" and send it like a pin |
 | **Motion** | Hinges, slides, gears and linkages described in one manifest file; the viewer poses the parts |
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
-| **Design checks** | Real collision tests through every joint's travel, plus closed-mesh, single-body and fits-the-bed checks, and proof that a screwdriver (or soldering iron) can reach every fastener you declare |
+| **Design checks** | Real collision tests through every joint's travel, each overlap located and drawn in red; closed-mesh, single-body and fits-the-bed checks; proof that a screwdriver (or soldering iron) can reach every fastener you declare, and that every part you say slides in really can |
+| **Travel limits** | Sweeps each joint to find where parts first touch, so ranges and servo limits come from the geometry |
+| **Room inside** | Searches the free space left by every part through all its motion and says where a battery or board of a given size fits |
+| **Mounts and wiring** | A library of board standoffs, rails, card guides, snap latches and tie anchors. Cable routes with cut lengths, a check that no route runs through plastic, the slack a cable across a hinge needs, and a wiring table |
+| **Imported meshes** | Build on a downloaded STL or a scan: repaired, scaled, its source and licence on record, and a check that hollowing it did not break through the skin |
 | **Fasteners** | A library of correct holes for screws, heat-set threaded inserts, nut traps and magnets (M2 to M6). The hardware to buy is counted from the model |
-| **Print prep** | Bed-ready STLs with the best orientation picked, and a report |
+| **Print prep** | Bed-ready STLs with the best orientation picked, a report, and a list of parts that need particular print settings |
+| **Print progress** | Remembers what you printed and tells you which parts a later design change means printing again |
+| **Fit test** | A gauge and plug that find the clearances your printer and filament really need, before a long print |
 | **Print plates** | Every piece, quantities included, packed onto as few plates as possible: one folder per print job, grouped by filament, with a drawing |
 | **Filament per part** | Each part gets a colour and a material (PLA, PETG, flexible TPU, anything). Inlays, lettering and soft pads print fused into their part as one multi-filament object. Output is aligned STLs plus a filament plan, for any multi-filament printer and any slicer |
 | **Text and SVG artwork** | Names, labels, logos and icons on any face: raised, engraved, or inlaid in a second filament. Any font; SVG files. A checker shows what will really be cut (dropped SVG text, outlines that fill in, strokes too thin to print, fonts that silently fell back) |
 | **Printed circuits** | For conductive filament: traces, touch pads, LED seats, screw terminals and pin headers for standard plugs. A solver works out each conductor's resistance from its real shape, finds opens and shorts, and tells you what current an LED will get. Test coupons turn multimeter readings into your filament's numbers |
 | **Part IDs** | A small engraved letter on each part, placed where it can't be seen once assembled, so look-alike parts don't get mixed up |
-| **Parts sheet** | A printable page: what to print (with pictures, quantities, filament), what to buy, filament weights, assembly steps |
+| **Parts sheet** | A printable page: what to print (with pictures, quantities, filament), what to buy, filament weights, assembly steps. A shopping list by supplier with pack sizes and cost. Every part's outline at real size, to sort loose parts on |
+| **Assembly guide** | A picture for every step: the new parts pulled out in colour over what is built so far |
+| **Showcase** | A turntable, a joint moving, or the model coming apart, as a GIF |
+| **Release bundle** | One zip with print files, plans, parts sheet, assembly guide and wiring table. Publishing it is a separate step that only happens when you ask |
+| **Add-on kit** | Hand out a reference mesh, keep-out space and attachment points so others can design parts that fit, and check what they send back |
+| **Design review** | A written routine for a hard second look before a long print: every check that applies, then what checks cannot see |
 | **Template updates** | A model made from the template months ago can pull in the newer tools and skills with one command. Files you changed are never overwritten; your model is never touched |
-| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `logic`, `explode`, `check`, `print`, `plates`, `filaments`, `artwork`, `fasteners`, `circuits`, `part-ids`, `parts-sheet`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
-| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, fasteners, printed circuits, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, firmware port |
+| **Skills** | `new-model`, `view`, `marks`, `add-part`, `motion`, `limits`, `logic`, `bring-up`, `explode`, `assembly-guide`, `check`, `design-review`, `fit-test`, `print`, `print-progress`, `plates`, `filaments`, `artwork`, `fasteners`, `mounts`, `fit-inside`, `wiring`, `circuits`, `import-mesh`, `part-ids`, `parts-sheet`, `showcase`, `addon-kit`, `release`, `update-template`, `setup`: the workflow written down, so Claude does it the same way every time |
+| **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, fasteners, electronics bay, imported mesh, printed circuits, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, first power-up, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
 
@@ -85,7 +96,7 @@ Not everything moves. The template handles each case without the others getting 
 
 | | Example | What it adds |
 |---|---|---|
-| **Static** | [examples/bracket](examples/bracket), [examples/enclosure](examples/enclosure) (a lid screwed into heat-set inserts), [examples/lightpad](examples/lightpad) and [examples/coupons](examples/coupons) (conductive filament) | parts only |
+| **Static** | [examples/bracket](examples/bracket), [examples/enclosure](examples/enclosure) (a lid screwed into heat-set inserts), [examples/controlbox](examples/controlbox) (boards on standoffs and in card guides, cable routes), [examples/fit-test](examples/fit-test) (a clearance gauge), [examples/lightpad](examples/lightpad) and [examples/coupons](examples/coupons) (conductive filament) | parts only |
 | **Moving** | [model/](model) (the hinged box) | joints, sliders, animations |
 | **Software-driven** | [examples/waver](examples/waver) | `control/` code, actuators, inputs, lights, a simulator |
 
@@ -109,6 +120,8 @@ model/parts.scad       one module per part, selected with -D part="name"
 model/art.scad, art/   text and SVG artwork on faces; SVG and font files
 model/fasteners.scad   holes for screws, heat-set inserts, nuts and magnets
 model/electrics.scad   conductive traces, touch pads, terminals, pin headers
+model/mounts.scad      board standoffs, rails, card guides, snap latches, tie anchors
+model/mesh/            meshes from elsewhere, with where each came from and its licence
 control/               control software (only for software-driven models)
 docs/SPEC.md           the design brief        docs/STATUS.md   the design log
 studio/                the tools (Python, standard library; checks and print prep use trimesh + manifold3d)
@@ -129,14 +142,25 @@ Tools, if you want to run them yourself (all take `--project DIR`):
 | `python -m studio.doctor` | checks OpenSCAD, Python packages and the manifest |
 | `python -m studio.server` | the viewer, with live reload (`--lan` to open it on a phone) |
 | `python -m studio.render --set lid_open=70` | PNG views in `renders/` |
-| `python -m studio.check` | collisions and printability |
+| `python -m studio.check` | collisions, printability, tool access, insertion paths |
+| `python -m studio.limits --beyond 20` | how far each joint can really go |
+| `python -m studio.space --box 36 20 8` | where a thing of that size fits inside |
+| `python -m studio.wiring` | cable lengths and routes, wiring table in `out/wiring/` |
+| `python -m studio.mesh info file.stl` | look at a mesh before importing it (`prep`, `skin`) |
 | `python -m studio.print_prep` | print files in `out/print/` |
 | `python -m studio.plates` | the print files packed onto plates in `out/print/plates/` |
-| `python -m studio.sheet` | parts sheet in `out/sheet/` |
+| `python -m studio.sheet` | parts sheet and shopping list in `out/sheet/` (`--outlines` for real-size outlines) |
+| `python -m studio.guide` | assembly guide with pictures in `out/guide/` |
+| `python -m studio.printed` | what is printed, what changed since |
+| `python -m studio.showcase --joint lid_open --turn` | an animation in `out/showcase/` |
+| `python -m studio.release` | everything in one zip in `out/release/` (never published unless you add `--publish`) |
+| `python -m studio.addon kit` | a kit for add-on makers; `check file.stl` for what comes back |
 | `python -m studio.sim.run --seconds 5` | run control code without the viewer |
 | `python -m studio.update` | show what is newer in the template (`--apply` to take it) |
 
-`pip install -r requirements.txt` is needed only for `check`, `print_prep`, `plates`, `sheet`, `ids` and `circuits`.
+`pip install -r requirements.txt` is needed for everything that measures geometry (`check`, `limits`, `space`,
+`mesh`, `wiring`, `print_prep`, `plates`, `sheet`, `guide`, `printed`, `ids`, `circuits`, `addon`, `showcase`).
+A GIF from `showcase` also needs Pillow (`pip install pillow`); without it you get the frames.
 
 Reference: [docs/MANIFEST.md](docs/MANIFEST.md).
 
@@ -164,8 +188,9 @@ is left alone and listed for merging by hand. `model/`, `control/` and your docs
 
 ## Roadmap
 
-Ideas, not promises: snap fits and living hinges as library parts, threads, a wall-thickness check, 3MF output
-with filaments assigned, and nesting odd shapes when packing plates. Issues and pull requests welcome.
+Ideas, not promises: living hinges and threads as library parts, a wall-thickness check for every part, 3MF
+output with filaments assigned, nesting odd shapes when packing plates, free-space search at an angle, and
+nets coloured in the viewer. Issues and pull requests welcome.
 
 ## License
 

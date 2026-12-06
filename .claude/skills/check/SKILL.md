@@ -1,6 +1,6 @@
 ---
 name: check
-description: Run and interpret the design checks - collisions through every joint's travel, basic printability, and tool access to declared fasteners - and review what the automatic checks can't see. Use after any CAD change, before saying a change is done, before making print files, or when the user asks whether parts fit or clash.
+description: Run and interpret the design checks - collisions through every joint's travel (with where each overlap is, and a picture), basic printability, tool access to declared fasteners, and insertion paths (can a part actually be slid or dropped into place) - and review what the automatic checks can't see. Use after any CAD change, before saying a change is done, before making print files, or when the user asks whether parts fit or clash or whether something can be put in or taken out.
 ---
 
 # Design checks
@@ -16,11 +16,16 @@ description: Run and interpret the design checks - collisions through every join
 - **Printability**, for parts not marked `"kind": "bought"`: mesh closed, one body, fits `bed`.
 - **Tool access**, for every spot in the manifest's `access` list: a straight tool (`tool_d` wide, `tool_len`
   long, coming from `from`) must reach it without passing through a part. Declaring them: `fasteners` skill.
+- **Insertion**, for every entry in the manifest's `insertion` list: the named parts are slid out of their
+  place along a line (or a path of several legs) and must not pass through anything on the way. See below.
 
 ## Reading failures
 
-- `a and b overlap by N mm^3 at <pose>` — look at it: `python -m studio.render --set <joint>=<value>`, or in
-  the viewer set that pose, make one part see-through or use the cut plane. Then fix the geometry (add
+- `a and b overlap by N mm^3 at <pose>: around [x, y, z], a region A x B x C mm (picture: out/check/overlap-a-b.png)`
+  — read the picture first: both parts see-through, what they share in red. The coordinates are model
+  coordinates at that pose (for a part that has moved, not its rest position). For another angle:
+  `python -m studio.render --set <joint>=<value>`, or the viewer at that pose with one part see-through or
+  the cut plane. Then fix the geometry (add
   clearance, move the pivot) or narrow the joint's range if the travel really is less. Small volumes at
   rest are usually two faces meant to touch but drawn overlapping: give them a gap.
 - Intended press fits: `"allow_overlap": [["a", "b"]]` in the manifest. Only for parts designed to interfere.
@@ -37,14 +42,43 @@ description: Run and interpret the design checks - collisions through every join
   runs through that part N mm from the fastener. Move the fastener, open a slot or hole for the tool, drive
   it from the other side, or, if that part really goes on later, name it in the entry's `without`. Don't
   shrink `tool_d` or `tool_len` below the real tool.
+- `insertion 'hinge pin': pin passes through base between 4 and 22 mm out (up to N mm^3, around [...])` — on
+  its way in, the part hits that one over that stretch of the path. Change the path (another direction, a
+  dog-leg `path`), open the way in the blocking part, or, if the blocker goes on later, give the entry its
+  `"step"`. A clash only in the first millimetre or two is a snap or press fit: `"start": 2`.
 - Don't raise `check.overlap_mm3` to make a failure go away.
+
+## Insertion paths: can it be put in?
+
+The collision sweep proves the assembled model moves freely; it says nothing about how each part got there.
+Declare a path for every part that is slid, dropped or pushed in past other parts: pins, boards in guides,
+batteries, anything captive.
+
+```json
+"insertion": [
+  {"name": "hinge pin", "parts": ["pin"], "dir": [1, 0, 0], "distance": "$pin_travel", "step": 2},
+  {"name": "battery", "parts": ["battery"], "path": [[0, 0, 12], [0, -40, 12]], "pose": {"lid_open": 110}}
+]
+```
+
+- `dir`: the direction the part comes **out** (insertion is the reverse); `distance`: how far until it is
+  free, best as a `"$name"` value from the model. Or `path`: offsets from the home position, going outward,
+  for a route with a corner (lift 12, then slide 40 toward the front).
+- `parts`: several parts that go in together move as one.
+- `step`: the assembly step this happens in; parts fitted in later steps are left out. `without`: parts to
+  leave out by name. `pose`: joint values (insert with the lid open). `part`: a part the direction turns with.
+- `every`: distance between tests, default 1 mm. `start`: millimetres from home to skip (a snap fit).
+- Give `access` entries the same `"step"` so a screwdriver is not blocked by a part that is not there yet.
 
 ## What it does not prove (look yourself when a part's shape changes)
 
 - Wall thickness, and holes or slots that stop short: cut views (`viewer`), or a render of the part.
 - Access to fasteners nobody declared, and finger access: the tool check covers only the `access` list, with
   a straight cylinder. Can the part be put in at all, can fingers hold the nut?
-- Insertion paths of captive parts: the sweep checks the assembled travel, not how a part gets there.
+- Insertion paths nobody declared: only the `insertion` list is tested, along straight legs, without
+  tilting or wiggling the part. A path that needs a twist has to be judged by eye.
+- How far a joint could go beyond its declared range: `python -m studio.limits` (`limits` skill).
+- Room for components and cables: `fit-inside` and `wiring` skills.
 - Joints marked `"driven"` by `model/kinematics.js` stay at rest in the sweep.
 - Overhangs and supports: `python -m studio.print_prep` reports overhang area per part.
 

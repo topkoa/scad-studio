@@ -20,7 +20,8 @@ output (or `/api/manifest`'s `export_error`) to see that the edit went through.
 
 What the page offers: orbit / pan / zoom, view buttons, joint sliders and animations (or, for models with
 control software, mode buttons, inputs and actuator bars), a pull-apart slider with assembly steps, a cut
-plane, part show / hide / see-through, a two-click measuring tool, and marks for Claude (pins, boxed areas
+plane, part show / hide / see-through, an "only" button on each group that shows that sub-assembly by itself
+(again to bring everything back; `window.__view.only("group")`), a two-click measuring tool, and marks for Claude (pins, boxed areas
 and measurements with notes: `marks` skill).
 
 ## For yourself: look before you report

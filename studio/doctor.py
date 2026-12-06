@@ -33,6 +33,8 @@ def main():
     missing = [p for p in ("numpy", "trimesh", "manifold3d", "scipy") if importlib.util.find_spec(p) is None]
     row(None if missing else True, "Python packages for check / print_prep",
         f"missing {', '.join(missing)}: pip install -r requirements.txt (the viewer works without them)" if missing else "numpy, trimesh, manifold3d, scipy")
+    if importlib.util.find_spec("PIL") is None:
+        print("[  ] Pillow (optional): not installed. Only python -m studio.showcase uses it, to join its frames into a GIF: pip install pillow")
     try:
         m = Project(a.project).manifest()
         row(True, "model/studio.json", f"{m.get('name', '?')}: {len(m['parts'])} part(s), {len(m.get('joints', {}))} joint(s)"

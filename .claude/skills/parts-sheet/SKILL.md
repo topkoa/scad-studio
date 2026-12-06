@@ -1,6 +1,6 @@
 ---
 name: parts-sheet
-description: Make a parts sheet (bill of materials) for the model - what to print with quantities and filament, what to buy (bought parts, screws and other hardware), filament weights, and the assembly steps, as a printable page with pictures. Use when the user asks for a parts list, BOM, shopping list, what they need to buy, how much filament it takes, or build instructions to hand to someone.
+description: Make a parts sheet (bill of materials) for the model - what to print with quantities and filament, what to buy (bought parts, screws and other hardware), filament weights, the assembly steps - as a printable page with pictures, plus a shopping list by supplier with pack sizes and cost, and every printed part's outline at real size for sorting loose parts. Use when the user asks for a parts list, BOM, shopping list, what to buy or what it costs, how much filament it takes, or a sheet to lay printed parts on.
 ---
 
 # Parts sheet
@@ -8,6 +8,8 @@ description: Make a parts sheet (bill of materials) for the model - what to prin
 ```
 python -m studio.sheet            # out/sheet/parts.html (printable), parts.md, parts.json, img/
 python -m studio.sheet --no-pictures
+python -m studio.sheet --builds 3     # the shopping list for three of them
+python -m studio.sheet --outlines     # also out/sheet/outlines.html: each printed part's outline at real size
 ```
 
 It exports first, then reads the manifest and the meshes. Nothing is typed twice: fix the manifest, not the
@@ -55,4 +57,25 @@ sheet.
 - `out/` is git-ignored. If the user wants the sheet kept with the design or published, copy it somewhere
   tracked (e.g. `docs/parts/`) and say you did.
 
-The sheet does not price anything, pick suppliers or check stock.
+## Shopping list: `out/sheet/buy.md`
+
+Written whenever there is something to buy: items grouped by supplier, how many packs, cost, a tick box.
+The purchase details are the user's to give. Never invent a price, a supplier or a link: ask, or leave them
+out (the list still works, with "no supplier chosen" and no totals).
+
+- On a hardware row or a bought part: `"supplier"`, `"price"` (of one pack), `"pack"` (pieces in a pack,
+  default 1), `"url"`, `"status"` (`"have"` or `"ordered"`: listed but left out of what is still to buy).
+- For hardware the model prints (`"hardware": "$hardware"`), and to keep parts tidy, the same fields go in a
+  table keyed by the item's exact text:
+  `"buy": {"M3 heat-set insert": {"supplier": "...", "pack": 100, "price": 6.0, "status": "have"}}`
+- `"currency": "EUR"` at the top level labels the totals. `--builds N` multiplies the quantities.
+- Packs are rounded up: 8 screws from packs of 50 is one pack.
+
+## Outlines at real size: `--outlines`
+
+`out/sheet/outlines.html` draws each printed object's footprint as it lies on the bed, at 1:1, with its
+name, ID and quantity. Printed on paper it is a sorting mat: lay each loose part on its outline. Tell the
+user to print at 100 % ("actual size", not "fit to page") and to check the 50 mm bar on the page with a
+ruler. Look-alike parts are easier still with engraved IDs (`part-ids` skill).
+
+The sheet does not check stock or look prices up.

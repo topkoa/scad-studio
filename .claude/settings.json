@@ -13,6 +13,15 @@
       "Bash(python -m studio.plates:*)",
       "Bash(python -m studio.ids:*)",
       "Bash(python -m studio.circuits:*)",
+      "Bash(python -m studio.limits:*)",
+      "Bash(python -m studio.space:*)",
+      "Bash(python -m studio.mesh:*)",
+      "Bash(python -m studio.wiring:*)",
+      "Bash(python -m studio.guide:*)",
+      "Bash(python -m studio.printed:*)",
+      "Bash(python -m studio.showcase:*)",
+      "Bash(python -m studio.addon:*)",
+      "Bash(python -m studio.release)",
       "Bash(python -m studio.update)",
       "Bash(python -m studio.sim.run:*)"
     ]
