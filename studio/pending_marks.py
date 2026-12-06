@@ -5,7 +5,8 @@
     python -m studio.pending_marks --done out/feedback/marks-20260101-120000.json
 
 Runs as a Claude Code hook on every user message (.claude/settings.json), so Claude is told about new marks
-without the user having to mention them. It must never fail or be slow: standard library only, errors swallowed.
+without the user having to mention them. It also lists the replies (studio.reply) the user answered back in the
+viewer. It must never fail or be slow: standard library only, errors swallowed.
 """
 import json
 import sys
@@ -54,6 +55,17 @@ def main(argv):
         print(f"archived {len(files)} mark file(s) to out/feedback/done/")
         return 0
     files = pending(root)
+    try:
+        from .reply import line, waiting
+        answered = waiting(root / "out" / "feedback")
+    except Exception:
+        answered = []
+    if answered:
+        print(f"[scad-studio] The user answered {len(answered)} of your replies pinned on the model: what you did there is "
+              "not right yet, or they answered your question. Handle each, then answer it again with "
+              '`python -m studio.reply <id> "..."` (`marks` skill):')
+        for t in answered[:12]:
+            print("- " + line(t))
     if not files:
         return 0
     print(f"[scad-studio] The user sent {len(files)} set(s) of marks from the 3D viewer that have not been handled yet. "

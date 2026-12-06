@@ -5,6 +5,8 @@
 - Serves viewer/ (the page), out/view/ (meshes) and the exported manifest.
 - Watches model/ (and control/): when a file changes it re-exports and tells open viewers to swap meshes in.
 - POST /api/marks saves the pins dropped in the viewer to out/feedback/ for Claude to read.
+- GET /api/threads lists Claude's replies pinned on the model (studio.reply); POST /api/thread is the user
+  closing one or answering it.
 - Every POST must come from the viewer's own page (or from no page at all: a script) and carry
   Content-Type: application/json, so that a page on another website cannot write marks or drive the rig.
 - When the manifest has a "control" section it runs the project's control code on a virtual rig and streams
@@ -25,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from . import reply
 from .export import export
 from .project import STUDIO_ROOT, Project, args
 from .sim.rig import Rig
@@ -152,7 +155,8 @@ class Studio:
 
     def watch(self):
         def sig():
-            return self._signature(self.pr.model, "*"), self._signature(self.pr.root / "control", "*.py")
+            return (self._signature(self.pr.model, "*"), self._signature(self.pr.root / "control", "*.py"),
+                    self._signature(self.pr.feedback, "threads.json") + self._signature(self.pr.view / "changes", "changes.json"))
         last = sig()
         while True:
             time.sleep(0.5)
@@ -168,6 +172,8 @@ class Studio:
             except OSError:
                 continue
             model_changed, code_changed = now[0] != last[0], now[1] != last[1]
+            if now[2] != last[2]:                  # a reply from Claude, or a new list of what changed
+                self.broadcast({"type": "notes"})
             last = now
             if model_changed:
                 print("model changed: exporting", flush=True)
@@ -300,6 +306,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({**STUDIO.manifest, "export_error": STUDIO.error})
         if path == "/api/state":
             return self._json(STUDIO.rig.state() if STUDIO.rig else {"error": "this model has no control software"})
+        if path == "/api/threads":
+            return self._json({"threads": [t for t in reply.read(STUDIO.pr.feedback) if t.get("status") != "closed"]})
         if path == "/api/events":
             return self._events()
         return self._send(404, b"not found", "text/plain")
@@ -326,6 +334,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": f"needs a body of at most {MARKS_MAX_BODY // 2**20} MB"}, 413)
             try:
                 return self._json({"ok": True, "saved": save_marks(STUDIO.pr.feedback, raw, "this PC" if self._local() else "another device")})
+            except (ValueError, TypeError, RecursionError) as e:
+                return self._json({"error": str(e)[:200]}, 400)
+        if path == "/api/thread":                           # the user closes one of Claude's replies, or answers it
+            raw = self._body(65536)
+            if raw is None:
+                return self._json({"error": "too large"}, 413)
+            try:
+                body = json.loads(raw, parse_constant=_no_constant)
+                if not isinstance(body, dict) or not isinstance(body.get("id"), str):
+                    raise ValueError("expected {id, action, text}")
+                with _marks_lock:
+                    t = reply.answer(STUDIO.pr.feedback, body["id"], body.get("action"), body.get("text", ""))
+                STUDIO.broadcast({"type": "notes"})
+                return self._json({"ok": True, "status": t["status"]})
             except (ValueError, TypeError, RecursionError) as e:
                 return self._json({"error": str(e)[:200]}, 400)
         if path not in ("/api/input", "/api/mode", "/api/actuator"):

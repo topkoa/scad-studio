@@ -63,9 +63,11 @@ Start simple: correct overall sizes, interfaces and motion first. Fillets, text 
 ## 5. Prove it
 
 1. `python -m studio.check` -> fix until `all checks pass`.
-2. `python -m studio.render` (add `--set joint=value` for an opened pose) and read the PNGs. Check that it
+2. `python -m studio.changes --reset`: the new model is the starting point for "what changed" in the viewer,
+   not the example it replaced.
+3. `python -m studio.render` (add `--set joint=value` for an opened pose) and read the PNGs. Check that it
    looks like what was asked for: proportions, which way things face, nothing floating.
-3. Tier 2: `python -m studio.sim.run --seconds 5` shows the code running.
+4. Tier 2: `python -m studio.sim.run --seconds 5` shows the code running.
 
 ## 6. Hand over
 

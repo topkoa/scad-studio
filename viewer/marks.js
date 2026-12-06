@@ -11,8 +11,9 @@
 //   context:    () => object                     what the page is showing (joint values, explode, step, cut, ...)
 //   extra:      optional { count(), data(), text(), draw(g, w, h) }: measurements, sent and drawn along with the pins
 //   onMode:     optional mode => void          called when Pin or Box is switched on (to switch other click modes off)
-// returns { frame(), stop() }: call frame once per animation frame (moves the number labels, keeps pins a constant
-// size); stop() switches Pin / Box off
+// returns { frame(), stop(), drop(set, n) }: call frame once per animation frame (moves the number labels, keeps pins
+// a constant size); stop() switches Pin / Box off; drop() takes away pin n of a set that was sent ("marks-<stamp>"),
+// for when Claude's reply to it is shown in its place
 
 export function initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context, extra, onMode }) {
   const css = document.createElement("style");
@@ -179,7 +180,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
     return {
       page, url: location.pathname + location.search, context: context(),
       camera: { position: arr(camera.position), target: arr(controls.target) },
-      pins: pins.map(({ obj, helper, label, input, ...rest }) => rest),
+      pins: pins.map(({ obj, helper, label, input, sets, ...rest }) => rest),
       ...(extra?.count() ? { measurements: extra.data() } : {}),
     };
   }
@@ -223,6 +224,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
       const body = JSON.stringify({ ...payload(), image: screenshot() });
       const r = await fetch("/api/marks", { method: "POST", headers: { "Content-Type": "application/json" }, body });
       const j = await r.json().catch(() => ({}));
+      if (r.ok && j.saved) for (const p of pins) (p.sets ??= []).push(j.saved.split("/").pop().replace(".json", ""));
       status(r.ok ? `Sent: ${j.saved}. Claude sees it with your next message.` : `Not sent: ${j.error || r.status}`);
     } catch (e) { status("Not sent: " + e.message); }
   };
@@ -249,5 +251,6 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
       if (vis) { p.label.style.left = `${(wp.x + 1) / 2 * w}px`; p.label.style.top = `${(1 - wp.y) / 2 * h}px`; }
     }
   }
-  return { frame, stop: () => { if (mode) setMode(mode); } };
+  const drop = (set, n) => { for (const p of pins.filter(p => String(p.n) === String(n) && p.sets?.includes(set))) remove(p); };
+  return { frame, stop: () => { if (mode) setMode(mode); }, drop };
 }

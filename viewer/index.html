@@ -58,6 +58,8 @@
     <h1 id="title">scad-studio</h1>
     <div class="note" id="desc"></div>
     <div class="row"><button data-cam="iso">Iso</button><button data-cam="front">Front</button><button data-cam="right">Right</button><button data-cam="top">Top</button><button id="fit">Fit</button></div>
+    <div id="changes_anchor"></div>
+    <div id="threads_anchor"></div>
 
     <div id="sec_control" class="hide">
       <h2>Control software (simulated)</h2>
@@ -108,6 +110,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { initMarks } from "/viewer/marks.js";
 import { initMeasure } from "/viewer/measure.js";
+import { initChanges } from "/viewer/changes.js";
+import { initThreads } from "/viewer/threads.js";
 
 const $ = id => document.getElementById(id);
 const view = $("view"), statusEl = $("status"), banner = $("banner");
@@ -142,7 +146,7 @@ new ResizeObserver(resize).observe(view); resize();
 
 // ---------- state ----------
 let M = null;                      // manifest
-const parts = {};                  // name -> { def, pose, ex, mesh, url, visible, ghost, row }
+const parts = {};                  // name -> { def, pose, ex, mesh, geo, url, visible, ghost } (+ before, absent: changes.js)
 const J = {};                      // joint values being shown
 let derive = null;                 // optional model/kinematics.js
 let sim = null;                    // last simulator state (when the model has control software)
@@ -181,7 +185,7 @@ async function load() {
     if (def.metal) { p.mesh.material.metalness = 0.6; p.mesh.material.roughness = 0.35; }
     if (p.url !== def.mesh) {
       p.url = def.mesh;
-      jobs.push(loader.loadAsync(def.mesh).then(g => { p.mesh.geometry.dispose(); p.mesh.geometry = g; g.computeBoundingBox(); }));
+      jobs.push(loader.loadAsync(def.mesh).then(g => { (p.geo || p.mesh.geometry).dispose(); p.geo = p.mesh.geometry = g; g.computeBoundingBox(); }));
     }
     if (p.netsUrl !== (def.nets || null)) {              // which net each triangle of a conductive part is on
       p.netsUrl = def.nets || null; p.nets = null;
@@ -192,7 +196,8 @@ async function load() {
   statusEl.textContent = jobs.length ? `loading ${jobs.length} mesh(es)...` : statusEl.textContent;
   await Promise.all(jobs);
   bounds.makeEmpty();
-  for (const p of Object.values(parts)) if (p.mesh.geometry.boundingBox) bounds.union(p.mesh.geometry.boundingBox);
+  for (const p of Object.values(parts)) if (p.geo?.boundingBox) bounds.union(p.geo.boundingBox);
+  changes.apply();
   buildPanel(); placeGrid(); updateCut(); paintNets();
   if (first) setCamera("iso");
   statusEl.textContent = `${m.parts.length} part(s) - built ${new Date(m.built * 1000).toLocaleTimeString()}`;
@@ -214,6 +219,11 @@ function setCamera(name) {
   camera.position.copy(c).add(d); controls.target.copy(c); controls.update();
 }
 for (const b of document.querySelectorAll("[data-cam]")) b.onclick = () => setCamera(b.dataset.cam);
+// Turn the camera to a spot, keeping the direction it looks from; size is how big the thing to see is, in mm.
+function lookAt(at, size = 30) {
+  const d = camera.position.clone().sub(controls.target).normalize();
+  controls.target.copy(at); camera.position.copy(at).addScaledVector(d, Math.max(40, size * 3.5)); controls.update();
+}
 $("fit").onclick = () => { const d = camera.position.clone().sub(controls.target).normalize(); CAM._ = d.toArray(); setCamera("_"); };
 
 // ---------- panel ----------
@@ -391,7 +401,7 @@ function updateCut() {
 for (const id of ["cut_on", "cut_axis", "cut_flip", "cut_at"]) $(id).oninput = updateCut;
 
 // ---------- per frame: joints -> matrices, explode, visibility ----------
-const T = new THREE.Matrix4(), R = new THREE.Matrix4(), axis = new THREE.Vector3(), HOT = new THREE.Color("#ff7a1a"), BLACK = new THREE.Color(0);
+const T = new THREE.Matrix4(), R = new THREE.Matrix4(), axis = new THREE.Vector3(), HOT = new THREE.Color("#ff7a1a"), NEW = new THREE.Color("#21c063"), BLACK = new THREE.Color(0);
 function jointValues() {
   if (anim && !sim) {
     const keys = anim.def.keys, end = keys[keys.length - 1].t;
@@ -430,19 +440,20 @@ function frame() {
         } else m.multiply(T.makeTranslation(axis.x * j[jd.id], axis.y * j[jd.id], axis.z * j[jd.id]));
       }
       const at = stepOf[p.def.name];
-      let f = k, vis = p.visible, hot = false;
+      let f = k, vis = p.visible && !(p.absent && changes.mode === "before"), hot = false;      // a new part was not there before
       if (step && at !== undefined) { if (at < step) f = 0; else if (at === step) hot = true; else vis = false; }
       else if (step) f = 0;
       const e = p.def.explode || [0, 0, 0];
       p.ex.position.set(e[0] * f, e[1] * f, e[2] * f);
       p.pose.visible = true; p.mesh.visible = vis;
-      const mat = p.mesh.material, ghost = p.ghost;
-      if (mat.transparent !== ghost) { mat.transparent = ghost; mat.opacity = ghost ? 0.14 : 1; mat.depthWrite = !ghost; mat.needsUpdate = true; }
-      if (!(M.indicators || []).some(i => i.part === p.def.name)) mat.emissive.copy(hot ? HOT : BLACK), mat.emissiveIntensity = hot ? 0.35 : 1;
+      const mat = p.mesh.material, fresh = changes.dim && p.absent;                // showing changes: a new part in green, the rest faint
+      const alpha = p.ghost ? 0.14 : changes.dim && !fresh ? 0.22 : 1;
+      if (mat.opacity !== alpha) { mat.transparent = alpha < 1; mat.opacity = alpha; mat.depthWrite = alpha === 1; mat.needsUpdate = true; }
+      if (!(M.indicators || []).some(i => i.part === p.def.name)) mat.emissive.copy(hot ? HOT : fresh ? NEW : BLACK), mat.emissiveIntensity = hot || fresh ? 0.35 : 1;
     }
   }
   controls.update();
-  measure?.frame(); marks?.frame();
+  measure?.frame(); marks?.frame(); threads?.frame();
   renderer.render(scene, camera);
 }
 
@@ -461,8 +472,13 @@ const marks = initMarks({
   }),
 });
 
+// ---------- what Claude changed, and Claude's replies pinned on the model ----------
+const changes = initChanges({ THREE, loader, anchor: $("changes_anchor"), parts, model, lookAt });
+const threads = initThreads({ THREE, scene, camera, view, anchor: $("threads_anchor"), lookAt,
+                               partMesh: name => parts[name]?.mesh, onThread: t => { if (t.set) marks.drop(t.set, t.n); } });
+
 // For scripted checks and screenshots (Playwright): window.__view.ready, .setJoint("lid_open", 60), .camera, .controls
-window.__view = { ready: false, camera, controls, parts, joints: J, setCamera, measure,
+window.__view = { ready: false, camera, controls, parts, joints: J, setCamera, measure, changes, threads,
                   setJoint: (id, v) => { stopAnim(); J[id] = v; }, setExplode: v => { $("explode").value = v; }, setStep, only,
                   nets: on => { $("nets_on").checked = !!on; paintNets(); } };
 
@@ -472,13 +488,15 @@ function connect() {
   es.onmessage = e => {
     const ev = JSON.parse(e.data);
     if (ev.type === "state") applySim(ev);
-    else if (ev.type === "reload") load();
+    else if (ev.type === "reload") load().then(() => threads.load());
+    else if (ev.type === "notes") { changes.load(); threads.load(); }
     else if (ev.type === "error") showError("The model files fail to export (still showing the last good one):\n\n" + ev.message);
   };
   es.onerror = () => { statusEl.textContent = "viewer server not responding"; };
   es.onopen = () => { if (M) load(); };
 }
 await load();
+await Promise.all([changes.load(), threads.load()]);
 connect();
 frame();
 </script>

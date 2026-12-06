@@ -14,8 +14,11 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 3. `python -m studio.check` (exports first). Fix what it reports.
 4. Look at it yourself: `python -m studio.render` then read the PNGs in `renders/`. Don't report a change as
    done on the strength of the code alone.
-5. Make sure the viewer is running (`view` skill) and tell the user what changed and what to look at.
-6. Add a dated line to `docs/STATUS.md`.
+5. `python -m studio.changes --note "what and why"`: it lists the material added to and removed from each
+   part, and where. Read it: a part that is listed and should not be is a mistake to fix. The viewer shows the
+   same list, green and red on the model. After a further fix to the same request, `--again`.
+6. Make sure the viewer is running (`view` skill) and tell the user what changed and what to look at.
+7. Add a dated line to `docs/STATUS.md`.
 
 ## Layout
 
@@ -63,7 +66,9 @@ describes what they want to make, use the `new-model` skill. Don't ask them to s
 | `python -m studio.art check art/x.svg --width 30` / `check --text "..." --font "..."` / `fonts [word]` | Check an SVG or text at its final size (dropped elements, too-thin features, missing font) with a picture; list fonts |
 | `python -m studio.sim.run --seconds 5 [--press ID] [--mode M]` | Run the control code without the viewer and print its state |
 | `python -m studio.sim.calibrate ACTUATOR [--hw]` / `studio.sim.service` | On the device: jog one actuator to find its real limits / write a start-at-boot service file |
-| `python -m studio.pending_marks [--done all]` | Marks from the viewer not yet handled / archive them |
+| `python -m studio.pending_marks [--done all]` | Marks from the viewer not yet handled, and replies the user answered / archive the marks |
+| `python -m studio.changes [--note T] [--again] [--reset]` | What changed since the last run: material added and removed per part, with where; the viewer draws it in green and red, with the model as it was one click away |
+| `python -m studio.reply PIN "text" [--status done / question / no]` / `--at PART X Y Z "text"` / `--list` | Answer a mark on the model itself: a pin with your reply, which the user accepts or answers back in the viewer |
 | `python -m studio.update [--apply]` | Show / apply newer tooling from the template. Never touches the model |
 | `python -m pytest` | The tooling's own tests (`tests/`): every shipped model through every tool, and each check made to fail on purpose. Run after changing anything in `studio/` |
 
@@ -79,7 +84,9 @@ and flexible parts, servos, lights, buttons, behaviours, first power-up, firmwar
 The user clicks spots on the model (pins, boxed areas, or two-click measurements), types a note on each and
 presses "Send to Claude". That writes
 `out/feedback/marks-*.json` and a picture. A hook lists unhandled marks at the top of each user message. Handle
-them with the `marks` skill, then archive with `python -m studio.pending_marks --done all`. `model_mm` in a
+them with the `marks` skill: answer each on the model with `python -m studio.reply`, then archive with
+`python -m studio.pending_marks --done all`. The user accepts a reply in the viewer or answers it back; the
+same hook lists the ones they answered. `model_mm` in a
 mark is an OpenSCAD model coordinate (parts are exported at rest and only posed by the viewer), so you can go
 straight from the pin to the geometry in the part's module.
 

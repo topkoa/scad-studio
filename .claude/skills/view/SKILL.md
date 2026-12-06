@@ -24,6 +24,15 @@ plane, part show / hide / see-through, an "only" button on each group that shows
 (again to bring everything back; `window.__view.only("group")`), "colour by net" for printed wiring (`window.__view.nets(true)`), a two-click measuring tool, and marks for Claude (pins, boxed areas
 and measurements with notes: `marks` skill).
 
+Two sections appear at the top of the panel when there is something in them:
+
+- **What changed**, after `python -m studio.changes`: each changed part with the material added and removed,
+  and three views: Now, Changes (the model faint, added in green, removed in red) and Before. Clicking a line
+  turns the camera to that place. Run it after every change you report, with `--note`; `--again` after a
+  further fix to the same request, so the user still sees the whole change; `--reset` after starting a new
+  model. (`window.__view.changes.set("diff")`.)
+- **Claude's replies**, after `python -m studio.reply`: your answers pinned on the model (`marks` skill).
+
 ## For yourself: look before you report
 
 - `python -m studio.render` -> `renders/assembly-{iso,front,right,top}.png`. Read them with the Read tool.

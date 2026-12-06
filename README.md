@@ -61,6 +61,8 @@ That shows the example (a box with a hinged lid).
 |---|---|
 | **Live 3D viewer** | Orbit, joint sliders, animations, exploded view with assembly steps, cut plane, show / hide / see-through per part. Reloads when the model changes; shows the error and keeps the last good model when it doesn't build |
 | **Marks for Claude** | Pins and boxed areas with notes, saved with a picture. A hook hands them to Claude with your next message. Coordinates are OpenSCAD coordinates, so Claude goes straight to the geometry |
+| **Seeing what changed** | After each change Claude lists what it did to the model, and the viewer draws it: added material in green, removed in red, the rest faint, and the model as it was before one click away. A part that is not on the list was not touched |
+| **Replies on the model** | Claude answers each pin where you put it: done, not changed and why, or a question. Press OK, or type what is still wrong and it goes back to Claude with your next message |
 | **Measuring** | Click two spots for the distance between them (snaps to corners). The number follows the joints, so you can read a gap with the lid open. Add "make this 90" and send it like a pin |
 | **Motion** | Hinges, slides, screws, gears and linkages described in one manifest file; the viewer poses the parts |
 | **Simulated control software** | For things run by code (servos, lights, buttons, sensors): your control code runs in the viewer against a virtual rig with real range and speed limits, and the same code later runs on the hardware |
@@ -95,6 +97,10 @@ That shows the example (a box with a hinged lid).
 | **Pattern cards** | [docs/patterns/](docs/patterns/README.md): hinge, slider, gears, pan-tilt, servo linkage, fasteners, electronics bay, imported mesh, printed circuits, text and SVG, multi-material and flexible parts, behaviours, inputs, lights, limits, hardware driver, first power-up, firmware port |
 
 ![Exploded view](docs/img/viewer-explode.png)
+
+What Claude changed, in green and red, and its replies pinned where you asked:
+
+![The box drawn faint, a longer thumb tab in green, the old corners in red, a tick on each pin](docs/img/viewer-changes.png)
 
 Measure between two clicks, with the numbers sent to Claude along with your note:
 
@@ -175,6 +181,7 @@ Tools, if you want to run them yourself (all take `--project DIR`):
 | `python -m studio.server` | the viewer, with live reload (`--lan` to open it on a phone) |
 | `python -m studio.render --set lid_open=70` | PNG views in `renders/` |
 | `python -m studio.check` | collisions, printability, tool access, insertion paths |
+| `python -m studio.changes` | what changed since the last run, per part, shown in the viewer |
 | `python -m studio.limits --beyond 20` | how far each joint can really go |
 | `python -m studio.space --box 36 20 8` | where a thing of that size fits inside |
 | `python -m studio.wiring` | cable lengths and routes, wiring table in `out/wiring/` |
@@ -191,7 +198,7 @@ Tools, if you want to run them yourself (all take `--project DIR`):
 | `python -m studio.update` | show what is newer in the template (`--apply` to take it) |
 
 `pip install -r requirements.txt` is needed for everything that measures geometry (`check`, `limits`, `space`,
-`mesh`, `wiring`, `print_prep`, `plates`, `sheet`, `guide`, `printed`, `ids`, `circuits`, `addon`, `showcase`).
+`changes`, `mesh`, `wiring`, `print_prep`, `plates`, `sheet`, `guide`, `printed`, `ids`, `circuits`, `addon`, `showcase`).
 A GIF from `showcase` also needs Pillow (`pip install pillow`); without it you get the frames.
 
 Reference: [docs/MANIFEST.md](docs/MANIFEST.md).
@@ -232,7 +239,28 @@ model made from the template they still work: the ones about the template's own 
 
 ## Roadmap
 
-Ideas, not promises: turning pieces by any angle when packing plates, drawing a flexure bent instead of stiff. Issues and pull requests welcome.
+Ideas, not promises. Issues and pull requests welcome.
+
+Saying what you want, and seeing what you got:
+
+- **A timeline.** A snapshot of the model at every change, to scrub back through and restore from.
+- **Pick a feature, not a point.** Click a face, an edge or a hole: the viewer highlights the whole feature and
+  shows its size, its wall thickness and which way it faces. Two faces picked give the distance between them.
+- **A target on a measurement.** The measurement reads 12.3; type "15" beside it instead of a sentence.
+- **Drag to say how far.** Pull a face or a feature: Claude gets a direction and a distance.
+- **Sketch over the view.** Draw freehand on the picture; it is sent with the camera, so the lines can be laid
+  back onto the model.
+- **Spoken notes** on a pin, typed out by the browser.
+- **Dimension sliders.** The named dimensions of `spec.scad` as sliders in the viewer, for small changes with
+  no round trip; click a feature to see which dimensions drive it.
+- **Variants.** Two or three ways to do it, drawn as see-through overlays, to pick from with a click.
+- **Check results on the model.** Overlaps and thin walls as markers in the viewer, each with "fix this".
+- **A mark that becomes a rule.** "In this pose these two clear by 2 mm", kept in the manifest and checked
+  from then on.
+- **Marks from the real thing.** A photo of the print or a caliper reading pinned to a spot ("this hole came
+  out 2.8, wanted 3.0"), fed into the fit dimensions.
+
+Elsewhere: turning pieces by any angle when packing plates, drawing a flexure bent instead of stiff.
 
 ## License
 

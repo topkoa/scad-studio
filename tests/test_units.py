@@ -9,7 +9,7 @@ import urllib.request
 
 import pytest
 
-from conftest import REPO, needs_openscad, tool
+from conftest import REPO, edit, needs_openscad, template_model, tool
 
 
 # ---------- the OpenSCAD runner: every way OpenSCAD fails quietly must become an error ----------
@@ -121,6 +121,111 @@ def test_marks_are_saved_cleaned_and_listed(tmp_path):
     assert tool("pending_marks", project=tmp_path).ok().out.strip() == ""
 
 
+def test_replies_are_pinned_answered_and_handed_back(tmp_path):
+    from studio import reply
+    from studio.server import save_marks
+    fb = tmp_path / "out" / "feedback"
+    body = {"pins": [{"n": 1, "kind": "point", "part": "lid", "model_mm": [1, 2, 3], "note": "thicker here"},
+                     {"n": 2, "kind": "area", "parts": [{"name": "base", "model_min_mm": [0, 0, 0], "model_max_mm": [10, 20, 30]}], "note": "all this"}],
+            "measurements": [{"n": 1, "distance_mm": 3, "from": {"part": "pin", "model_mm": [7, 8, 9]}, "to": {"part": "lid", "model_mm": [7, 8, 6]}, "note": "make this 2"}]}
+    stamp = save_marks(fb, json.dumps(body), "this PC").split("marks-")[1][:-len(".json")]
+    tool("pending_marks", "--done", "all", project=tmp_path).ok()            # a reply finds its marks, archived or not
+
+    tool("reply", "1", "3 mm now (lid_t)", project=tmp_path).ok()
+    tool("reply", "2", "Which wall?", "--status", "question", project=tmp_path).ok()
+    tool("reply", "M1", "By design", "--status", "no", project=tmp_path).ok()
+    tool("reply", "--at", "base", "5", "-6", "7", "Moved this too", project=tmp_path).ok()
+    by = {t["id"]: t for t in reply.read(fb)}
+    one, two, m1 = by[f"{stamp}/1"], by[f"{stamp}/2"], by[f"{stamp}/M1"]
+    assert one["status"] == "done" and one["part"] == "lid" and one["model_mm"] == [1, 2, 3]
+    assert [m["from"] for m in one["messages"]] == ["user", "claude"] and one["messages"][0]["text"] == "thicker here"
+    assert two["status"] == "question" and two["part"] == "base" and two["model_mm"] == [5, 10, 15]      # the middle of the box
+    assert m1["status"] == "no" and m1["part"] == "pin" and "make this 2" in m1["messages"][0]["text"]
+    note = next(t for t in by.values() if t["kind"] == "note")
+    assert note["model_mm"] == [5, -6, 7] and note["status"] == "note"
+
+    tool("reply", "9", "no such pin", project=tmp_path).fails("no pin 9")
+    tool("reply", "1", "x", "--set", "marks-19990101-000000", project=tmp_path).fails("no marks")
+    tool("reply", "19990101-000000/1", "x", project=tmp_path).fails("no thread")
+    assert tool("pending_marks", project=tmp_path).ok().out.strip() == "", "a reply waiting for the user is not Claude's to handle"
+
+    # The user answers one in the viewer and closes another: the hook hands the answer to Claude, until it is answered.
+    for wrong in (("nope", "close", ""), (one["id"], "reopen", "  "), (one["id"], "delete", "x")):
+        with pytest.raises(ValueError):
+            reply.answer(fb, *wrong)
+    reply.answer(fb, two["id"], "reopen", "the front one")
+    reply.answer(fb, note["id"], "close")
+    r = tool("pending_marks", project=tmp_path).ok()
+    assert two["id"] in r.out and "the front one" in r.out and "Which wall?" in r.out and one["id"] not in r.out
+    listed = tool("reply", "--list", project=tmp_path).ok().out
+    assert "[open]" in listed and "Moved this too" not in listed
+    tool("reply", two["id"], "Front wall is 3 mm now", project=tmp_path).ok()
+    assert tool("pending_marks", project=tmp_path).ok().out.strip() == ""
+    assert [m["from"] for m in reply.read(fb)[1]["messages"]] == ["user", "claude", "user", "claude"]
+
+
+# ---------- what changed ----------
+def test_changes_say_what_was_added_and_removed_and_where(tmp_path):
+    """Without OpenSCAD: an exported model and an older copy of it, made by hand."""
+    import trimesh
+    from studio import changes
+    from studio.project import Project
+    pr = Project(tmp_path)
+    base = pr.out / "changes" / "base"
+    for d in (pr.view, base):
+        d.mkdir(parents=True)
+
+    def state(folder, parts, **more):
+        for name, (extents, version) in parts.items():
+            trimesh.creation.box(extents=extents).export(folder / f"{name}.stl")
+        m = {"name": "t", "parts": [{"name": n, "mesh": f"/view/{n}.stl?v={v}"} for n, (_, v) in parts.items()], **more}
+        (folder / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+
+    state(base, {"grown": ([10, 10, 10], "a"), "same": ([5, 5, 5], "s"), "cut": ([10, 10, 10], "c"), "gone": ([3, 3, 3], "g")},
+          joints={"turn": {"min": 0, "max": 90}})
+    state(pr.view, {"grown": ([10, 10, 14], "b"), "same": ([5, 5, 5], "s"), "cut": ([10, 6, 10], "d"), "fresh": ([2, 2, 2], "f")},
+          joints={"turn": {"min": 0, "max": 120}})
+    out = changes.compare(pr, base)
+    by = {r["name"]: r for r in out["parts"]}
+    assert set(by) == {"grown", "cut", "fresh", "gone"}, "a part whose mesh is the same is not listed"
+    assert by["grown"]["added_mm3"] == pytest.approx(400, abs=1) and not by["grown"]["removed_mm3"]
+    assert sorted(q["min"][2] for q in by["grown"]["places"]) == pytest.approx([-7, 5], abs=0.01)      # a slab below, one on top
+    assert by["cut"]["removed_mm3"] == pytest.approx(400, abs=1) and not by["cut"]["added_mm3"]
+    assert by["fresh"]["kind"] == "new" and by["gone"]["kind"] == "gone"
+    live = pr.view / "changes"
+    for f in ("changes.json", "grown.added.stl", "grown.before.stl", "cut.removed.stl", "gone.before.stl"):
+        assert (live / f).exists(), f
+    assert not (live / "grown.removed.stl").exists() and not (live / "same.before.stl").exists()
+    assert any("turn" in n and "120" in n for n in out["also"]), "a joint's new range is a change the meshes do not show"
+    text = "\n".join(changes.describe(out))
+    assert "grown: +400 mm3" in text and "cut: -400 mm3" in text and "fresh: new part" in text and "gone: removed" in text and "same" not in text
+
+    # Nothing changed: the list the viewer has stays.
+    state(base, {"grown": ([10, 10, 14], "b"), "same": ([5, 5, 5], "s"), "cut": ([10, 6, 10], "d"), "fresh": ([2, 2, 2], "f")},
+          joints={"turn": {"min": 0, "max": 120}})
+    assert changes.compare(pr, base)["parts"] == [] and (live / "grown.added.stl").exists()
+
+
+@needs_openscad
+@template_model
+def test_changes_follow_the_model_from_one_run_to_the_next(variant):
+    pr = variant(".")
+    spec = pr / "model" / "spec.scad"
+    tool("export", project=pr).ok()                         # the first export is the first starting point
+    assert "no part changed" in tool("changes", project=pr).ok().out
+    edit(spec, "tab       = [18, 6]", "tab       = [26, 6]")
+    r = tool("changes", "--note", "wider tab", project=pr).ok()
+    assert "lid: +144 mm3" in r.out and "base" not in r.out and "pin" not in r.out, r.out
+    shown = json.loads((pr / "out" / "view" / "changes" / "changes.json").read_text(encoding="utf-8"))
+    assert shown["note"] == "wider tab" and [p["name"] for p in shown["parts"]] == ["lid"]
+    assert "lid: +144 mm3" in tool("changes", "--again", project=pr).ok().out, "the same starting point, asked for"
+    assert "no part changed" in tool("changes", project=pr).ok().out, "otherwise the starting point moves on"
+    edit(spec, "tab       = [26, 6]", "tab       = [18, 6]")
+    assert "lid: -144 mm3" in tool("changes", project=pr).ok().out
+    edit(spec, "tab       = [18, 6]", "tab       = [18, 6;")
+    tool("changes", project=pr).fails("EXPORT FAILED")       # a model that does not build is not "no change"
+
+
 # ---------- the viewer server ----------
 def _free_port():
     with socket.socket() as s:
@@ -176,8 +281,12 @@ def test_server_serves_the_model_and_takes_marks(exported):
         # A page on another website must not be able to write marks (which Claude reads as the user's) or drive the rig.
         saved = lambda: sorted(f.name for f in (pr / "out" / "feedback").glob("marks-*"))
         before, here = saved(), f"http://127.0.0.1:{port}"
+        from studio import reply                             # one of Claude's replies, for the user to answer
+        thread = reply.note(pr / "out" / "feedback", "arm", [0, 0, 0], "a note")
+        assert [t["id"] for t in json.loads(_get(base + "/api/threads")[1])["threads"]] == [thread["id"]]
         for route, payload in (("/api/marks", marks), ("/api/input", b'{"id": "wave", "value": true}'),
-                               ("/api/mode", b'{"mode": "manual"}'), ("/api/actuator", b'{"arm_servo": 10}')):
+                               ("/api/mode", b'{"mode": "manual"}'), ("/api/actuator", b'{"arm_servo": 10}'),
+                               ("/api/thread", json.dumps({"id": thread["id"], "action": "reopen", "text": "not mine"}).encode())):
             for origin in ("https://evil.example", "null", f"http://127.0.0.1:{port + 1}", f"http://evil.example:{port}"):
                 assert _get(base + route, data=payload, origin=origin)[0] == 403, f"{route} from {origin}"
             for ctype in ("text/plain", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x", None):
@@ -186,6 +295,12 @@ def test_server_serves_the_model_and_takes_marks(exported):
             assert _get(base + route, data=payload, origin=here, ctype="text/plain")[0] == 415
         assert saved() == before, "nothing was written by the refused requests"
         assert json.loads(_get(base + "/api/state")[1])["mode"] != "manual", "and the rig was not touched"
+        assert reply.read(pr / "out" / "feedback")[0]["status"] == "note", "nor Claude's reply answered"
+        answer = lambda **body: _get(base + "/api/thread", data=json.dumps(body).encode(), origin=here)[0]
+        assert answer(id="no-such", action="close") == 400 and answer(id=thread["id"], action="reopen", text="") == 400
+        assert answer(id=thread["id"], action="reopen", text="not there") == 200
+        assert reply.waiting(pr / "out" / "feedback")[0]["messages"][-1]["text"] == "not there"
+        assert answer(id=thread["id"], action="close") == 200 and json.loads(_get(base + "/api/threads")[1])["threads"] == []
         assert _get(base + "/api/marks", data=marks, origin=here, ctype="application/json; charset=utf-8")[0] == 200     # the viewer's own
         assert len(saved()) > len(before)
         assert _get(base + "/api/mode", data=b'{"mode": "manual"}', origin=here)[0] == 200

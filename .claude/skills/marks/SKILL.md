@@ -1,6 +1,6 @@
 ---
 name: marks
-description: Act on marks the user sent from the 3D viewer - pins, boxed areas and measurements on the model with notes, saved in out/feedback/. Use when the hook reports unhandled marks, or the user says they sent marks, pins, measurements or notes from the viewer.
+description: Act on marks the user sent from the 3D viewer - pins, boxed areas and measurements on the model with notes, saved in out/feedback/ - and answer each one on the model, where the user can accept the answer or reply to it. Use when the hook reports unhandled marks or replies the user answered, or the user says they sent marks, pins, measurements or notes from the viewer.
 ---
 
 # Marks from the viewer
@@ -46,14 +46,48 @@ description: Act on marks the user sent from the 3D viewer - pins, boxed areas a
 - Notes are often terse ("too thin", "move up 5"). Directions are in model terms: up = +Z, front = -Y,
   right = +X, unless the picture shows they meant screen directions.
 - Change the dimension in `spec.scad` when one exists; add a named one when it doesn't.
-- A note that asks a question rather than for a change: answer it in chat.
+- A note that asks a question rather than for a change: answer it on its pin (step 5).
 
-## 4. Prove and report
+## 4. Prove
 
 1. `python -m studio.check`.
 2. Render the changed area and look at it.
-3. `python -m studio.pending_marks --done all` (or `--done <file>` for the ones handled).
-4. Reply per pin, by number: what you changed, with the new value. Add a line to `docs/STATUS.md`.
+3. `python -m studio.changes --note "one line: what and why"`. Read its list: only the parts and places the
+   marks asked about should be on it. The viewer shows it to the user in green and red.
 
-The viewer reloads by itself; the user's old pins and measurements stay on screen until they press Clear
-(a measurement keeps its two model coordinates, so after a change its number may no longer sit on the surface).
+## 5. Answer on the model
+
+One reply per pin, pinned where the user put it. Short, with the new value and the variable:
+
+```
+python -m studio.reply 1 "Lid is 3 mm thick now (lid_t)"
+python -m studio.reply 2 "Which face: the top or the rim?" --status question
+python -m studio.reply M1 "Left at 0.4 mm: the lid needs it to turn" --status no
+python -m studio.reply --at base 0 -25 13 "Moved the label up 2 mm so it clears the thicker floor"
+```
+
+- `done` (the default): changed as asked. `question`: you cannot tell what is meant; ask one thing. `no`: not
+  changed, and why. `--at PART X Y Z`: something you changed that no mark asked for, at that model coordinate
+  (take it from the `studio.changes` list).
+- The number is the pin's in the newest set of marks; `--set marks-<stamp>` for an older set.
+- Then `python -m studio.pending_marks --done all` (or `--done <file>`), a line in `docs/STATUS.md`, and a
+  short summary in chat. The pins carry the detail; do not repeat it all.
+
+The user's own pin gives way to your reply in the viewer. On each reply they press **OK** (it closes) or type
+an answer and **Send**.
+
+## 6. When the user answers a reply
+
+The hook lists it: "The user answered N of your replies", with the thread's id, what you wrote and what they
+wrote. It is the same spot as before (`python -m studio.reply --list` shows them; the coordinates are in
+`out/feedback/threads.json`). Do what the answer asks, prove it (step 4, with `studio.changes`), and answer
+the thread by its id:
+
+```
+python -m studio.reply 20260101-120000/2 "Front wall only: 3 mm (front_wall)"
+```
+
+A thread stays on the hook's list until you answer it. Never close one yourself: closing is the user's.
+
+The viewer reloads by itself; the user's measurements stay on screen until they press Clear (a measurement
+keeps its two model coordinates, so after a change its number may no longer sit on the surface).

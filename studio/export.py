@@ -122,6 +122,11 @@ def export(pr, force=False, log=print):
     for f in pr.view.glob("*.stl"):                    # parts that were removed from the manifest
         if f.stem not in names:
             f.unlink()
+    try:                                               # the first export is what studio.changes first compares with
+        from . import changes
+        changes.ensure_base(pr)
+    except Exception:
+        pass
     return out, changed
 
 
