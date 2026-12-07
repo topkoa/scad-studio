@@ -141,10 +141,13 @@ export function initMeasure({ THREE, renderer, scene, camera, view, anchor, pick
     const a = shape(m.a), b = shape(m.b);
     if (!a || !b) return null;
     const d = b.at.clone().sub(a.at), c = Math.abs(a.dir.dot(b.dir));
-    if (a.plane && b.plane) return c > 0.9998 ? { mm: Math.abs(d.dot(a.dir)), what: "face to face" } : null;
-    if (!a.plane && !b.plane) return c > 0.9998 ? { mm: d.addScaledVector(a.dir, -d.dot(a.dir)).length(), what: "centre to centre" } : null;
-    const plane = a.plane ? a : b;
-    return c < 0.02 ? { mm: Math.abs(d.dot(plane.dir)), what: "centre to face" } : null;
+    let got = null;
+    if (a.plane && b.plane) got = c > 0.9998 ? { mm: Math.abs(d.dot(a.dir)), what: "face to face" } : null;
+    else if (!a.plane && !b.plane) got = c > 0.9998 ? { mm: d.addScaledVector(a.dir, -d.dot(a.dir)).length(), what: "centre to centre" } : null;
+    else got = c < 0.02 ? { mm: Math.abs(d.dot((a.plane ? a : b).dir)), what: "centre to face" } : null;
+    // Nothing between them: both ends are on one face (or on faces level with each other), or in one hole.
+    // That is two spots on a surface, and the distance between the spots is what was asked for.
+    return got && got.mm > 0.01 ? got : null;
   }
   function values(m) {
     A.copy(m.a.local).applyMatrix4(poseMatrix(m.a.mesh)); B.copy(m.b.local).applyMatrix4(poseMatrix(m.b.mesh));
