@@ -48,7 +48,8 @@ def summary(f, root):
             line += f"; {one(q['between_features'], 60)} {one(q.get('between_features_mm'), 20)} mm"
         t = q.get("target") or {}
         if t.get("want_mm") is not None:
-            line += f"; SHOULD BE {one(t['want_mm'], 20)} mm {one(t.get('what', ''), 60)} (now {one(t.get('now_mm'), 20)})"
+            typed = f" (typed as {one(t['typed'], 20)})" if t.get("typed") else ""        # the page was showing inches
+            line += f"; SHOULD BE {one(t['want_mm'], 20)} mm{typed} {one(t.get('what', ''), 60)} (now {one(t.get('now_mm'), 20)})"
         lines.append(line + (f': "{note}"' if note else ""))
     return lines
 

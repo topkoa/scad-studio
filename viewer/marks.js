@@ -17,6 +17,8 @@
 // a constant size); stop() switches Pin / Box off; drop() takes away pin n of a set that was sent ("marks-<stamp>"),
 // for when Claude's reply to it is shown in its place
 
+import { units } from "/viewer/units.js";
+
 export function initMarks({ THREE, renderer, scene, camera, controls, view, anchor, page, pickables, context, extra, onMode, featureOf }) {
   const css = document.createElement("style");
   css.textContent = `
@@ -186,6 +188,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
     if (p.kind === "point") return `${p.part} at ${fmt(p.model_mm)} mm`;
     return `area: ` + p.parts.map(q => `${q.name} x ${q.model_min_mm[0]}..${q.model_max_mm[0]}, y ${q.model_min_mm[1]}..${q.model_max_mm[1]}, z ${q.model_min_mm[2]}..${q.model_max_mm[2]}`).join("; ");
   }
+  units.onChange(() => list());
   function list() {
     const ol = $("mk_list"); ol.innerHTML = "";
     for (const p of pins) {
@@ -193,7 +196,7 @@ export function initMarks({ THREE, renderer, scene, camera, controls, view, anch
       li.innerHTML = `<div class="mk-head"><span class="mk-n"></span><span class="mk-what"></span><button class="mk-del" title="Remove">&times;</button></div><div class="mk-feat"></div><input placeholder="What about this spot?">`;
       li.querySelector(".mk-n").textContent = p.n;
       li.querySelector(".mk-what").textContent = describe(p);
-      li.querySelector(".mk-feat").textContent = p.feature ? "on: " + p.feature.text : "";
+      li.querySelector(".mk-feat").textContent = p.feature ? "on: " + units.feature(p.feature) : "";
       if (p.feature) li.querySelector("input").placeholder = p.feature.kind === "edge" ? "What about this edge?" : p.feature.kind === "hole" ? "What about this hole?" : p.feature.kind === "face" ? "What about this face?" : "What about this spot?";
       const inp = li.querySelector("input"); inp.value = p.note; inp.maxLength = 1500;
       inp.oninput = () => { p.note = inp.value; };

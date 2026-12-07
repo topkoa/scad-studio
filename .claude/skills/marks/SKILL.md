@@ -37,6 +37,8 @@ description: Act on marks the user sent from the 3D viewer - pins, boxed areas a
     distance, dx, dy, dz, square), which is `now_mm`. The hook prints it as "SHOULD BE". Change the dimension that
     sets that size, then work out the new size from the variables (or measure the new mesh) and give it in
     your reply: `python -m studio.reply M1 "28 -> 25: box.z is 27 now"`. If it cannot be exactly that, say what it is.
+    With `typed` ("1 in") the user's viewer shows inches and that is what they typed; `want_mm` is the same size
+    in mm, and the model stays in mm. Give sizes in your reply in both: "now 25.4 mm (1 in)".
   - `note` — often a target: "make this 90", "should be 3". No note and no target: the user is showing you a size, not
     asking for a change; use it to understand the pins.
 

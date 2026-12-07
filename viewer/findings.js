@@ -11,6 +11,8 @@
 
 const WORD = { collision: "Parts overlap", wall: "Thin wall", access: "Tool blocked", insertion: "Cannot be put in", part: "Part" };
 
+import { units } from "/viewer/units.js";
+
 export function initFindings({ THREE, loader, scene, camera, view, anchor, parts, lookAt, pose }) {
   const RED = "#ff3b3b";
   const css = document.createElement("style");
@@ -42,6 +44,7 @@ export function initFindings({ THREE, loader, scene, camera, view, anchor, parts
     pins = [];
   }
 
+  units.onChange(() => load());
   async function load() {
     let d = null;
     try { const r = await fetch("/view/findings/findings.json", { cache: "no-store" }); if (r.ok) d = await r.json(); } catch (e) {}
@@ -58,7 +61,7 @@ export function initFindings({ THREE, loader, scene, camera, view, anchor, parts
       if (p && Array.isArray(f.at)) {
         pin.obj = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: RED, depthTest: false, transparent: true, opacity: 0.95 }));
         pin.obj.renderOrder = 996; pin.obj.raycast = () => {}; pin.obj.position.fromArray(f.at); p.mesh.add(pin.obj);
-        pin.label = document.createElement("div"); pin.label.className = "fd-label"; pin.label.textContent = "!"; pin.label.title = f.text;
+        pin.label = document.createElement("div"); pin.label.className = "fd-label"; pin.label.textContent = "!"; pin.label.title = units.text(f.text);
         pin.label.onclick = () => show(pin, true);
         labels.appendChild(pin.label);
       }
@@ -73,7 +76,7 @@ export function initFindings({ THREE, loader, scene, camera, view, anchor, parts
       const what = document.createElement("span"); what.className = "fd-what";
       what.textContent = (WORD[f.kind] || "Problem") + " · " + (f.parts?.length ? f.parts.join(", ") : f.part || "") + (f.pose_label && f.pose_label !== "rest" ? ` · at ${f.pose_label}` : "");
       head.append(n, what);
-      const msg = document.createElement("div"); msg.className = "fd-msg"; msg.textContent = f.text;
+      const msg = document.createElement("div"); msg.className = "fd-msg"; msg.textContent = units.text(f.text);
       li.append(head, msg); li.onclick = () => show(pin, false);
       ol.append(li); pins.push(pin);
     });

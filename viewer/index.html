@@ -58,6 +58,8 @@
     <h1 id="title">scad-studio</h1>
     <div class="note" id="desc"></div>
     <div class="row"><button data-cam="iso">Iso</button><button data-cam="front">Front</button><button data-cam="right">Right</button><button data-cam="top">Top</button><button id="fit">Fit</button></div>
+    <div class="row"><label title="What sizes on this page are shown in. The model itself, and what Claude is sent, stay in mm">Sizes in
+      <select id="units"><option value="mm">mm</option><option value="in">inches</option></select></label></div>
     <div id="changes_anchor"></div>
     <div id="threads_anchor"></div>
     <div id="findings_anchor"></div>
@@ -117,6 +119,7 @@ import { initThreads } from "/viewer/threads.js";
 import { initFindings } from "/viewer/findings.js";
 import { initDimensions } from "/viewer/dimensions.js";
 import { topology, featureAt } from "/viewer/features.js";
+import { units } from "/viewer/units.js";
 
 const $ = id => document.getElementById(id);
 const view = $("view"), statusEl = $("status"), banner = $("banner");
@@ -400,10 +403,13 @@ function updateCut() {
   cutPlane.normal.set(ax === "x" ? 1 : 0, ax === "y" ? 1 : 0, ax === "z" ? 1 : 0).multiplyScalar(flip ? -1 : 1);
   cutPlane.constant = flip ? at : -at;
   renderer.clippingPlanes = on ? [cutPlane] : [];
-  $("cut_v").textContent = on ? at.toFixed(1) : "";
+  $("cut_v").textContent = on ? units.num(at, 1) : "";
   return on ? { axis: ax, at_mm: +at.toFixed(1), keeps: `${flip ? "below" : "above"} ${at.toFixed(1)} mm along ${ax}` } : null;
 }
 for (const id of ["cut_on", "cut_axis", "cut_flip", "cut_at"]) $(id).oninput = updateCut;
+$("units").value = units.name;
+$("units").onchange = () => units.set($("units").value);
+units.onChange(updateCut);
 
 // ---------- per frame: joints -> matrices, explode, visibility ----------
 const T = new THREE.Matrix4(), R = new THREE.Matrix4(), axis = new THREE.Vector3(), HOT = new THREE.Color("#ff7a1a"), NEW = new THREE.Color("#21c063"), BLACK = new THREE.Color(0);
@@ -424,7 +430,7 @@ function jointValues() {
     if (derive) try { Object.assign(J, derive({ ...J }, M) || {}); } catch (e) { showError("model/kinematics.js derive(): " + e.message); derive = null; }
     for (const c of M.coupled || []) J[c.joint] = follow(c, J[c.from]);
   }
-  for (const [id, u] of Object.entries(jointUI)) if (id in J) { if (document.activeElement !== u.s) u.s.value = J[id]; u.v.textContent = J[id].toFixed(1) + u.unit; }
+  for (const [id, u] of Object.entries(jointUI)) if (id in J) { if (document.activeElement !== u.s) u.s.value = J[id]; u.v.textContent = u.unit === " mm" ? units.len(J[id], 1) : J[id].toFixed(1) + u.unit; }
   return J;
 }
 function frame() {

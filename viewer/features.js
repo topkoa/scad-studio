@@ -23,6 +23,10 @@ const len = a => Math.hypot(a[0], a[1], a[2]);
 const unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const r2 = v => Math.round(v * 100) / 100, r3 = a => a.map(v => Math.round(v * 1000) / 1000 + 0), mm = a => a.map(v => r2(v) + 0);
 const g = v => String(+v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2));
+// Every description is written twice: `text` in mm (what Claude gets, lengths without a unit), `text_in` in inches
+// for a page that shows inches. `say` writes it, given how to write a length and an area.
+const inch = v => `${+(v / 25.4).toFixed(3)} in`, inch2 = v => `${+(v / 645.16).toFixed(3)} in²`;
+const both = say => ({ text: say(g, v => `${g(v)} mm²`), text_in: say(inch, inch2) });
 
 export function topology(pos) {
   const nt = Math.floor(pos.length / 9), vid = new Int32Array(nt * 3), seen = new Map(), xyz = [];
@@ -139,11 +143,13 @@ function cylinder(T, seed, flat) {
   if (span < 20) return null;                                                // a few facets of a gentle curve (lettering): no radius worth naming
   const r = sum / count, d_mm = r2(2 * r), length_mm = r2(hi - lo), mid = add(centre, a, (lo + hi) / 2);
   const kind = full ? (outside ? "cylinder" : "hole") : "round";
-  const where = `${g(length_mm)} long, axis ${axisName(a)}`;
-  const text = kind === "hole" ? `hole Ø${g(d_mm)}, ${where}`
-             : kind === "cylinder" ? `cylinder Ø${g(d_mm)}, ${where}`
-             : `${outside ? "rounded edge" : "inside round (fillet)"} R${g(r)}, ${span}°, ${where}`;
-  return { kind, text, d_mm, axis: r3(a), centre: mm(mid), length_mm, span_deg: span, ...(kind === "round" ? { inside: !outside } : {}), tris: [...ring] };
+  const say = L => {
+    const where = `${L(length_mm)} long, axis ${axisName(a)}`;
+    return kind === "hole" ? `hole Ø${L(d_mm)}, ${where}`
+         : kind === "cylinder" ? `cylinder Ø${L(d_mm)}, ${where}`
+         : `${outside ? "rounded edge" : "inside round (fillet)"} R${L(r)}, ${span}°, ${where}`;
+  };
+  return { kind, ...both(say), d_mm, axis: r3(a), centre: mm(mid), length_mm, span_deg: span, ...(kind === "round" ? { inside: !outside } : {}), tris: [...ring] };
 }
 
 function face(T, flat, seed) {
@@ -154,12 +160,12 @@ function face(T, flat, seed) {
     for (const v of corners(T, t)) { const p = P(T, v); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); } }
   }
   const s = square(n), size = hi.map((v, i) => v - lo[i]);
-  let text = `flat face, ${sideName(n)}`;
-  if (s) {
+  const say = (L, A) => {
+    if (!s) return `flat face, ${sideName(n)}, ${A(area)}`;
     const k = s[1].findIndex(v => v !== 0), across = [0, 1, 2].filter(i => i !== k);
-    text += `, ${g(size[across[0]])} × ${g(size[across[1]])} across, at ${"xyz"[k]} ${g(lo[k])}`;
-  } else text += `, ${g(area)} mm²`;
-  return { kind: "face", text, normal: r3(n), ...(s ? { side: s[2] } : {}), area_mm2: r2(area), min: mm(lo), max: mm(hi), tris: [...flat] };
+    return `flat face, ${sideName(n)}, ${L(size[across[0]])} × ${L(size[across[1]])} across, at ${"xyz"[k]} ${L(lo[k])}`;
+  };
+  return { kind: "face", ...both(say), normal: r3(n), ...(s ? { side: s[2] } : {}), area_mm2: r2(area), min: mm(lo), max: mm(hi), tris: [...flat] };
 }
 
 // Sharp edges at each corner: T.sharp.get(v) = [[other corner, triangle, edge], ...]
@@ -208,7 +214,7 @@ function edge(T, t, e) {
   const corner = `${outside ? "outside" : "inside"} corner between ${sideName(n1)} and ${sideName(n2)}`;
   const d0 = unit(sub(pts[1], pts[0]));
   if (!closed && pts.every((p, i) => i === 0 || dot(unit(sub(p, pts[i - 1])), d0) > 0.9998)) {
-    return { ...out, shape: "straight", from: mm(pts[0]), to: mm(pts.at(-1)), text: `straight edge, ${g(length)} long, along ${axisName(d0)}, ${corner}` };
+    return { ...out, shape: "straight", from: mm(pts[0]), to: mm(pts.at(-1)), ...both(L => `straight edge, ${L(length)} long, along ${axisName(d0)}, ${corner}`) };
   }
   if (closed && pts.length >= 6) {
     const c = pts.reduce((s, p) => add(s, p), [0, 0, 0]).map(v => v / pts.length);
@@ -217,10 +223,10 @@ function edge(T, t, e) {
     n = unit(n);
     const rs = pts.map(p => len(sub(p, c))), r = rs.reduce((s, v) => s + v, 0) / rs.length, tol = Math.max(0.03, r * 0.03);
     if (rs.every(v => Math.abs(v - r) < tol) && pts.every(p => Math.abs(dot(sub(p, c), n)) < tol)) {
-      return { ...out, shape: "circle", d_mm: r2(2 * r), centre: mm(c), axis: r3(n), text: `round edge Ø${g(2 * r)} about ${axisName(n)}, ${corner}` };
+      return { ...out, shape: "circle", d_mm: r2(2 * r), centre: mm(c), axis: r3(n), ...both(L => `round edge Ø${L(2 * r)} about ${axisName(n)}, ${corner}`) };
     }
   }
-  return { ...out, shape: "path", text: `edge, ${g(length)} long${closed ? " (a closed loop)" : ""}, ${corner}` };
+  return { ...out, shape: "path", ...both(L => `edge, ${L(length)} long${closed ? " (a closed loop)" : ""}, ${corner}`) };
 }
 
 export function featureAt(T, t, point, tol = 0) {

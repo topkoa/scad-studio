@@ -92,7 +92,9 @@ mark is an OpenSCAD model coordinate (parts are exported at rest and only posed 
 straight from the pin to the geometry in the part's module. A pin also carries `feature`: what the viewer
 recognised under it from the mesh (a flat face, a hole, a cylinder, a rounded edge, a sharp edge) with its
 sizes. That is what the user saw light up, so it is what they mean. A measurement may carry `target`: the size the
-user typed beside it ("face to face 28, should be 25").
+user typed beside it ("face to face 28, should be 25"). The viewer can show inches; everything you are sent is
+still mm. A target typed in inches says so (`typed`: "1 in", with `want_mm` 25.4): answer that user in inches as
+well as mm.
 
 The user can also change the model without you: the viewer shows the plain numbers of `spec.scad` as sliders
 and writes the file when one is moved. The hook says so once ("wall 2 -> 3"). Those values are theirs: build
